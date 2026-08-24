@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IA & Climat — Impact environnemental de l'IA et des datacenters</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --surface:       #fcfcfb;
+  --surface-page:  #f5f5f3;
+  --ink-primary:   #0b0b0b;
+  --ink-secondary: #52514e;
+  --ink-muted:     #898781;
+  --grid:          #e1e0d9;
+  --baseline:      #c3c2b7;
+  --border:        rgba(11,11,11,0.08);
+  --series-1:      #2a78d6;
+  --series-2:      #eb6834;
+  --series-3:      #1baf7a;
+  --series-4:      #eda100;
+  --series-1-wash: rgba(42,120,214,0.08);
+  --series-2-wash: rgba(235,104,52,0.08);
+  --status-critical: #d03b3b;
+  --status-warning:  #fab219;
+  --status-good:     #0ca30c;
+  --hero-bg:       #1a2332;
+  --hero-accent:   #2a78d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface:       #1a1a19;
+    --surface-page:  #0d0d0d;
+    --ink-primary:   #ffffff;
+    --ink-secondary: #c3c2b7;
+    --ink-muted:     #898781;
+    --grid:          #2c2c2a;
+    --baseline:      #383835;
+    --border:        rgba(255,255,255,0.08);
+    --series-1:      #3987e5;
+    --series-2:      #d95926;
+    --series-3:      #199e70;
+    --series-4:      #c98500;
+    --series-1-wash: rgba(57,135,229,0.12);
+    --series-2-wash: rgba(217,89,38,0.12);
+    --hero-bg:       #0d1117;
+    --hero-accent:   #3987e5;
+  }
+}
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--surface-page); color: var(--ink-primary); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+
+/* NAV TABS */
+.nav { position: sticky; top: 0; z-index: 100; background: var(--surface); border-bottom: 1px solid var(--border); backdrop-filter: blur(12px); }
+.nav-inner { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; gap: 0; padding: 0 24px; overflow-x: auto; }
+.nav-title { font-weight: 700; font-size: 0.85rem; color: var(--ink-primary); margin-right: auto; padding: 14px 0; white-space: nowrap; }
+.tab-btn { padding: 14px 16px; color: var(--ink-secondary); background: none; border: none; border-bottom: 2.5px solid transparent; font-family: inherit; font-size: 0.82rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: color 0.2s, border-color 0.2s, background 0.2s; }
+.tab-btn:hover { color: var(--ink-primary); background: var(--series-1-wash); }
+.tab-btn.active { color: var(--series-1); border-bottom-color: var(--series-1); font-weight: 600; }
+
+/* HERO */
+.hero { background: var(--hero-bg); color: #fff; padding: 56px 24px 48px; }
+.hero-inner { max-width: 1100px; margin: 0 auto; }
+.hero h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 800; line-height: 1.15; margin-bottom: 12px; letter-spacing: -0.02em; }
+.hero .subtitle { font-size: 1.05rem; color: rgba(255,255,255,0.65); margin-bottom: 36px; max-width: 600px; }
+.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+.stat-tile { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); border-radius: 12px; padding: 20px 20px 16px; }
+.stat-value { display: block; font-size: 2.2rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+.stat-unit { font-size: 1rem; font-weight: 600; opacity: 0.7; margin-left: 4px; }
+.stat-label { display: block; font-size: 0.82rem; color: rgba(255,255,255,0.55); margin-top: 6px; line-height: 1.35; }
+.stat-delta { display: inline-block; font-size: 0.78rem; font-weight: 600; margin-top: 4px; padding: 2px 8px; border-radius: 4px; }
+.stat-delta.up-bad { background: rgba(208,59,59,0.2); color: #f87171; }
+
+/* TAB CONTENT */
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+.tab-content > .container { padding-top: 40px; padding-bottom: 32px; }
+
+/* SECTION HEADERS */
+.section-title { font-size: 1.4rem; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.01em; border-left: 4px solid var(--series-1); padding-left: 16px; }
+.section-intro { color: var(--ink-secondary); font-size: 0.93rem; margin-bottom: 28px; max-width: 700px; padding-left: 20px; }
+.sub-title { font-size: 1.1rem; font-weight: 700; margin: 36px 0 8px; color: var(--ink-primary); scroll-margin-top: 60px; }
+
+/* TAB NAV (in-tab menu) */
+.tab-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 28px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.tab-nav a { font-size: 0.78rem; color: var(--ink-secondary); text-decoration: none; padding: 4px 10px; border-radius: 6px; transition: background 0.15s, color 0.15s; white-space: nowrap; }
+.tab-nav a:hover { background: var(--series-1-wash); color: var(--ink-primary); }
+
+/* CONTENT STAT TILES */
+.content-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 24px 0; }
+.content-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 18px 14px; }
+.content-stat .cs-value { font-size: 1.7rem; font-weight: 700; color: var(--series-1); line-height: 1.1; }
+.content-stat .cs-label { font-size: 0.8rem; color: var(--ink-secondary); margin-top: 4px; line-height: 1.35; }
+
+/* CHART CARDS */
+.charts-grid { display: grid; grid-template-columns: 1fr; gap: 24px; margin-bottom: 24px; }
+.charts-grid.two-col { grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); }
+@media (max-width: 960px) { .charts-grid.two-col { grid-template-columns: 1fr; } }
+.chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px 24px 20px; }
+.chart-card h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 4px; color: var(--ink-primary); }
+.chart-card .chart-subtitle { font-size: 0.78rem; color: var(--ink-muted); margin-bottom: 16px; }
+.chart-card .chart-source { font-size: 0.72rem; color: var(--ink-muted); margin-top: 12px; border-top: 1px solid var(--grid); padding-top: 8px; }
+.chart-container { position: relative; }
+.chart-header { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.chart-header h3 { flex: 1; margin-bottom: 0; }
+.scale-toggle { flex-shrink: 0; display: inline-flex; border: 1px solid var(--grid); border-radius: 6px; overflow: hidden; }
+.scale-toggle button { background: none; border: none; padding: 4px 10px; font-family: inherit; font-size: 0.72rem; font-weight: 500; color: var(--ink-muted); cursor: pointer; transition: background 0.15s, color 0.15s; }
+.scale-toggle button.active { background: var(--series-1); color: #fff; }
+.scale-toggle button:not(.active):hover { background: var(--grid); color: var(--ink-primary); }
+
+/* CONFIDENCE NOTES */
+.confidence-note { font-size: 0.73rem; color: var(--ink-muted); font-style: italic; margin-top: 6px; line-height: 1.4; }
+.confidence-note .tag, .tag { display: inline-block; font-size: 0.65rem; font-weight: 600; font-style: normal; text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 5px; border-radius: 3px; vertical-align: 1px; margin-right: 2px; }
+.tag-mesure { background: rgba(25,158,112,0.15); color: #0d7a4f; }
+.tag-declare { background: rgba(42,120,214,0.15); color: #1e5fa0; }
+.tag-estime { background: rgba(235,104,52,0.15); color: #b84a1a; }
+.tag-modelise { background: rgba(237,161,0,0.15); color: #8a6400; }
+.tag-projete { background: rgba(137,135,129,0.15); color: #52514e; }
+@media (prefers-color-scheme: dark) {
+  .tag-mesure { color: #1baf7a; } .tag-declare { color: #5b9fe6; } .tag-estime { color: #d95926; } .tag-modelise { color: #c98500; } .tag-projete { color: #898781; }
+}
+
+/* CARDS */
+.warning-card { background: rgba(250,178,25,0.08); border: 2px solid rgba(250,178,25,0.35); border-radius: 12px; padding: 24px; margin: 24px 0; }
+.warning-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 10px; color: var(--ink-primary); }
+.warning-card .warning-tag { display: inline-block; background: rgba(250,178,25,0.2); color: #8a6400; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 3px 8px; border-radius: 4px; margin-bottom: 10px; }
+@media (prefers-color-scheme: dark) { .warning-card .warning-tag { color: #fab219; background: rgba(250,178,25,0.15); } }
+.warning-card p, .warning-card li { font-size: 0.88rem; color: var(--ink-secondary); line-height: 1.55; }
+.warning-card ul { list-style: none; padding: 0; margin-top: 8px; }
+.warning-card li { padding: 4px 0; }
+.warning-card li strong { color: var(--ink-primary); }
+.info-card { background: var(--series-1-wash); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin: 24px 0; }
+.info-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+.info-card ul { list-style: none; padding: 0; }
+.info-card li { padding: 4px 0; font-size: 0.88rem; color: var(--ink-secondary); line-height: 1.5; }
+.info-card li strong { color: var(--ink-primary); }
+.fouju-card { background: var(--series-2-wash); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+.fouju-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 12px; color: var(--series-2); }
+.fouju-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.fouju-item .fi-value { font-size: 1.3rem; font-weight: 700; color: var(--ink-primary); }
+.fouju-item .fi-label { font-size: 0.78rem; color: var(--ink-secondary); }
+
+/* SOURCES TABLE */
+.sources-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.sources-table th { text-align: left; font-weight: 600; padding: 10px 12px; border-bottom: 2px solid var(--baseline); color: var(--ink-secondary); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.sources-table td { padding: 10px 12px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+.sources-table a { color: var(--series-1); text-decoration: none; word-break: break-all; }
+.sources-table a:hover { text-decoration: underline; }
+.source-group-title { font-size: 1rem; font-weight: 700; margin: 32px 0 12px; }
+
+/* NAV CARDS (landing) */
+.landing { padding-bottom: 48px; }
+.nav-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; max-width: 1100px; margin: 32px auto 0; padding: 0 24px; position: relative; z-index: 1; }
+.nav-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px 22px 20px; cursor: pointer; transition: box-shadow 0.2s, transform 0.15s, border-color 0.2s; text-decoration: none; color: inherit; display: block; }
+.nav-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.08); transform: translateY(-2px); border-color: var(--series-1); }
+.nav-card .nc-num { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+.nav-card .nc-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 6px; line-height: 1.3; }
+.nav-card .nc-desc { font-size: 0.8rem; color: var(--ink-secondary); line-height: 1.45; }
+.nav-card .nc-stat { font-size: 1.4rem; font-weight: 700; margin-top: 12px; }
+
+/* FOOTER */
+footer { text-align: center; padding: 40px 24px; color: var(--ink-muted); font-size: 0.78rem; border-top: 1px solid var(--grid); }
+footer p { margin-bottom: 0; }
+
+/* RESPONSIVE */
+@media (max-width: 600px) {
+  .hero { padding: 40px 16px 36px; }
+  .hero h1 { font-size: 1.6rem; }
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .stat-value { font-size: 1.6rem; }
+  .container { padding: 0 16px; }
+  .chart-card { padding: 16px; }
+  .fouju-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV TABS -->
+<nav class="nav">
+  <div class="nav-inner">
+    <span class="nav-title" style="cursor:pointer" onclick="showHome()">IA & Climat</span>
+    <button class="tab-btn" data-tab="aujourdhui">Aujourd'hui</button>
+    <button class="tab-btn" data-tab="demain">Demain</button>
+    <button class="tab-btn" data-tab="consequences">Conséquences</button>
+    <button class="tab-btn" data-tab="debat">Le débat</button>
+    <button class="tab-btn" data-tab="sources">Sources</button>
+  </div>
+</nav>
+
+<!-- LANDING -->
+<div id="landing" class="landing">
+  <header class="hero">
+    <div class="hero-inner">
+      <h1>Impact environnemental de l'IA</h1>
+      <p class="subtitle">Compilation de 39 sources internationales et françaises. Chiffres extraits des rapports IEA, ADEME, ARCEP, articles Bon Pote, Vert, The Shift Project et publications académiques.</p>
+      <div class="stats-row">
+        <div class="stat-tile">
+          <span class="stat-value">485 <span class="stat-unit">TWh</span></span>
+          <span class="stat-label">Consommation électrique des datacenters en 2025</span>
+          <span class="stat-delta up-bad">+17 % vs 2024</span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-value">&times;2,3</span>
+          <span class="stat-label">Multiplication prévue d'ici 2030 (945 TWh)</span>
+          <span class="stat-delta up-bad">= consommation du Japon</span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-value">180 <span class="stat-unit">Mt</span></span>
+          <span class="stat-label">Émissions CO&#8322; des datacenters en 2024</span>
+          <span class="stat-delta up-bad">300-500 Mt en 2035</span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-value">5,4 <span class="stat-unit">M L</span></span>
+          <span class="stat-label">Eau pour entraîner GPT-3 (= 55 Français / an en CO&#8322;)</span>
+          <span class="stat-delta up-bad">552 tCO&#8322;eq</span>
+        </div>
+      </div>
+    </div>
+  </header>
+  <div class="nav-cards">
+    <a class="nav-card" onclick="switchTab('aujourdhui')">
+      <div class="nc-num" style="color:var(--series-1)">01</div>
+      <div class="nc-title">Aujourd'hui</div>
+      <div class="nc-desc">La photo actuelle : consommation, émissions, eau, coût des modèles, transparence.</div>
+      <div class="nc-stat" style="color:var(--series-1)">485 TWh</div>
+    </a>
+    <a class="nav-card" onclick="switchTab('demain')">
+      <div class="nc-num" style="color:var(--series-2)">02</div>
+      <div class="nc-title">Demain</div>
+      <div class="nc-desc">Projections, explosion des usages, infrastructures massives en construction.</div>
+      <div class="nc-stat" style="color:var(--series-2)">945 TWh en 2030</div>
+    </a>
+    <a class="nav-card" onclick="switchTab('consequences')">
+      <div class="nc-num" style="color:var(--status-critical)">03</div>
+      <div class="nc-title">Conséquences</div>
+      <div class="nc-desc">Budget carbone, effet rebond, pollution locale, déchets électroniques.</div>
+      <div class="nc-stat" style="color:var(--status-critical)">10 &rarr; 62 % UE</div>
+    </a>
+    <a class="nav-card" onclick="switchTab('debat')">
+      <div class="nc-num" style="color:var(--series-4)">04</div>
+      <div class="nc-title">Le débat</div>
+      <div class="nc-desc">Promesses vs réalité. IA spécialisée vs généraliste. Qui dit quoi.</div>
+      <div class="nc-stat" style="color:var(--series-4)">84 % opaques</div>
+    </a>
+  </div>
+</div>
+
+<main>
+
+<!-- ======================= TAB 1 : AUJOURD'HUI ======================= -->
+<div class="tab-content" data-tab="aujourdhui">
+  <div class="container">
+
+    <h2 class="section-title">Où on en est</h2>
+    <p class="section-intro">La photo actuelle : consommation, émissions, eau, coût des modèles, et ce qu'on ne sait pas.</p>
+    <nav class="tab-nav">
+      <a href="#s-plateau">Plateau &amp; rupture</a>
+      <a href="#s-conso">Consommation</a>
+      <a href="#s-modeles">Coût des modèles</a>
+      <a href="#s-acv">Entraînement vs inférence</a>
+      <a href="#s-eau">Eau</a>
+      <a href="#s-transparence">Transparence</a>
+    </nav>
+
+    <!-- 1.1 PLATEAU + DÉCOUPLAGE -->
+    <h3 class="sub-title" id="s-plateau">Le plateau 2010-2018 puis la rupture</h3>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Consommation électrique mondiale : du plateau à l'explosion</h3>
+          <div class="scale-toggle">
+            <button class="active" onclick="toggleScale('chartFullTimeline','linear',this)">Linéaire</button>
+            <button onclick="toggleScale('chartFullTimeline','logarithmic',this)">Log</button>
+          </div>
+        </div>
+        <p class="chart-subtitle">En TWh. Plateau 2010-2018 puis accélération avec l'IA. 3 scénarios IEA à horizon 2035.</p>
+        <div class="chart-container" style="height:380px"><canvas id="chartFullTimeline"></canvas></div>
+        <p class="chart-source">Sources : Masanet et al. (Science, 2020) ; IEA (2017, 2019, 2025, 2026)</p>
+        <p class="confidence-note"><span class="tag tag-mesure">mesuré</span> 2010–2025 (données historiques). <span class="tag tag-projete">projeté</span> 2030–2035 (scénarios IEA — tirets).</p>
+      </div>
+    </div>
+
+    <div class="charts-grid two-col">
+      <div class="info-card">
+        <h3>Les trois moteurs du plateau — et pourquoi ils sont épuisés</h3>
+        <ul>
+          <li><strong>Migration enterprise &rarr; hyperscale</strong> : gain one-shot. En 2014, enterprise &gt;60 % de l'énergie serveur ; en 2023, hyperscale+colo = 74 %. La migration est faite.</li>
+          <li><strong>PUE de ~2,0 &rarr; ~1,5</strong> : les progrès stagnent. Google est à 1,08, le minimum théorique est 1,0.</li>
+          <li><strong>Loi de Moore</strong> : elle ralentit. Les gains d'efficacité ne compensent plus la croissance du compute (4-5&times;/an).</li>
+        </ul>
+      </div>
+      <div class="warning-card">
+        <h3>Pourquoi le plateau ne se reproduira pas</h3>
+        <ul>
+          <li>Les workloads IA sont <strong>d'un ordre de grandeur différent</strong> des workloads web/cloud de 2010. Un GPU H100 = 700 W ; un serveur 2010 = ~100 W.</li>
+          <li><strong>L'effet rebond</strong> (paradoxe de Jevons) : l'efficacité unitaire (&divide;10/an) rend possibles de nouveaux usages (agents &times;60, vidéo, recherche IA) qui <em>augmentent</em> la consommation totale. Rebond direct, indirect et structurel.</li>
+          <li>La croissance actuelle (<strong>+17 %/an</strong>) est 4&times; plus rapide que la demande électrique mondiale.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <h3>Consommation individuelle des GAFAM (~2018, avant l'IA)</h3>
+      <ul>
+        <li><strong>Google</strong> : 10 TWh (100 % renouvelable) — émissions <strong>&times;2</strong> depuis 2019</li>
+        <li><strong>Facebook / Meta</strong> : 3,2 TWh (75 % renouvelable)</li>
+        <li><strong>Apple</strong> : 1,3 TWh (100 % renouvelable)</li>
+      </ul>
+    </div>
+
+    <!-- 1.2 CONSOMMATION AUJOURD'HUI -->
+    <h3 class="sub-title" id="s-conso">La consommation aujourd'hui</h3>
+    <div class="charts-grid two-col">
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Répartition géographique (2024)</h3>
+          <div class="scale-toggle">
+            <button class="active" onclick="toggleScale('chartGeo','linear',this)">Linéaire</button>
+            <button onclick="toggleScale('chartGeo','logarithmic',this)">Log</button>
+          </div>
+        </div>
+        <p class="chart-subtitle">Part de la consommation mondiale des datacenters par région</p>
+        <div class="chart-container" style="height:260px"><canvas id="chartGeo"></canvas></div>
+        <p class="chart-source">Source : IEA, Energy and AI (2025)</p>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Émissions CO&#8322; des datacenters</h3>
+          <div class="scale-toggle">
+            <button class="active" onclick="toggleScale('chartEmissions','linear',this)">Linéaire</button>
+            <button onclick="toggleScale('chartEmissions','logarithmic',this)">Log</button>
+          </div>
+        </div>
+        <p class="chart-subtitle">En Mt CO&#8322;. Actuel vs projections 2035.</p>
+        <div class="chart-container" style="height:260px"><canvas id="chartEmissions"></canvas></div>
+        <p class="chart-source">Source : IEA, Energy and AI (2025)</p>
+      </div>
+    </div>
+    <div class="content-stats">
+      <div class="content-stat"><div class="cs-value">485 TWh</div><div class="cs-label">consommation 2025 = 1,7 % de l'électricité mondiale (IEA 2026)</div></div>
+      <div class="content-stat"><div class="cs-value">22 %</div><div class="cs-label">de l'électricité irlandaise consommée par les datacenters en 2024</div></div>
+      <div class="content-stat"><div class="cs-value">2,7 TWh</div><div class="cs-label">datacenters de colocation français 2024, 178 000 tCO₂eq (Arcep)</div></div>
+      <div class="content-stat"><div class="cs-value">29,5 Mt</div><div class="cs-label">CO₂eq : empreinte numérique France (4,4 % national, ADEME/ARCEP 2025)</div></div>
+    </div>
+
+    <div class="charts-grid two-col">
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Croissance des datacenters hyperscale</h3>
+          <div class="scale-toggle">
+            <button class="active" onclick="toggleScale('chartHyperscale','linear',this)">Linéaire</button>
+            <button onclick="toggleScale('chartHyperscale','logarithmic',this)">Log</button>
+          </div>
+        </div>
+        <p class="chart-subtitle">Nombre de datacenters hyperscale dans le monde</p>
+        <div class="chart-container" style="height:260px"><canvas id="chartHyperscale"></canvas></div>
+        <p class="chart-source">Sources : IEA (2019) ; Synergy Research Group (2024)</p>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>États-Unis : serveurs IA vs total</h3>
+          <div class="scale-toggle">
+            <button class="active" onclick="toggleScale('chartUSHistory','linear',this)">Linéaire</button>
+            <button onclick="toggleScale('chartUSHistory','logarithmic',this)">Log</button>
+          </div>
+        </div>
+        <p class="chart-subtitle">Consommation électrique en TWh. L'IA passe de 2 TWh (2017) à 40 TWh (2023).</p>
+        <div class="chart-container" style="height:260px"><canvas id="chartUSHistory"></canvas></div>
+        <p class="chart-source">Sources : Shehabi et al. (LBNL, 2024) ; David Mytton (2022)</p>
+      </div>
+    </div>
+
+    <!-- 1.3 COÛT DES MODÈLES -->
+    <h3 class="sub-title" id="s-modeles">Le coût des modèles IA</h3>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Émissions CO&#8322; de l'entraînement par modèle</h3>
+          <div class="scale-toggle">
+            <button onclick="toggleScale('chartTrainingCO2','linear',this)">Linéaire</button>
+            <button class="active" onclick="toggleScale('chartTrainingCO2','logarithmic',this)">Log</button>
+          </div>
+        </div>
+        <p class="chart-subtitle">En tonnes CO₂eq. Hachures orange = estimations UNU-INWEH (2026). Mistral Large 2 = ACV complète Resilio &amp; Hubblo.</p>
+        <div class="chart-container" style="height:420px"><canvas id="chartTrainingCO2"></canvas></div>
+        <p class="chart-source">Sources : Patterson et al. (2021) ; Luccioni et al. (2022) ; Bon Pote (2025) ; Carbone4 ; Mistral/Resilio&amp;Hubblo (2025) ; UNU-INWEH (2026)</p>
+        <p class="confidence-note"><span class="tag tag-mesure">mesuré</span> BLOOM, GPT-3, Llama, Mistral Large 2. <span class="tag tag-estime">estimé</span> GPT-4, GPT-5 (UNU-INWEH 2026).</p>
+      </div>
+    </div>
+    <div class="charts-grid two-col">
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Énergie d'entraînement par modèle</h3>
+          <div class="scale-toggle">
+            <button onclick="toggleScale('chartTrainingEnergy','linear',this)">Linéaire</button>
+            <button class="active" onclick="toggleScale('chartTrainingEnergy','logarithmic',this)">Log</button>
+          </div>
+        </div>
+        <p class="chart-subtitle">En GWh.</p>
+        <div class="chart-container" style="height:320px"><canvas id="chartTrainingEnergy"></canvas></div>
+        <p class="chart-source">Sources : Bon Pote (2025) ; IEA (2025) ; DeepSeek (2024) ; Meta (2025)</p>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Coût d'entraînement en dollars</h3>
+          <div class="scale-toggle">
+            <button class="active" onclick="toggleScale('chartTrainingCost','linear',this)">Linéaire</button>
+            <button onclick="toggleScale('chartTrainingCost','logarithmic',this)">Log</button>
+          </div>
+        </div>
+        <p class="chart-subtitle">En millions de dollars. La plupart des coûts ne sont pas divulgués.</p>
+        <div class="chart-container" style="height:320px"><canvas id="chartTrainingCost"></canvas></div>
+        <p class="chart-source">Sources : Altman/Wikipedia (GPT-4) ; DeepSeek (2024) ; Epoch AI (2024)</p>
+        <p class="confidence-note"><span class="tag tag-declare">déclaré</span> GPT-4 (Altman, sans audit). <span class="tag tag-mesure">mesuré</span> DeepSeek-V3. <span class="tag tag-projete">projeté</span> 2027 (Epoch AI).</p>
+      </div>
+    </div>
+    <div class="info-card" style="background:rgba(25,158,112,0.08)">
+      <h3 style="color:var(--series-3)">Périmètre restreint vs ACV complète — pourquoi les chiffres divergent</h3>
+      <ul>
+        <li><strong>Llama 3.1 405B déclaré par Meta : 8 930 tCO₂eq</strong> — ne couvre que l'électricité pendant l'entraînement</li>
+        <li><strong>Llama réévalué par Carbone4 : 19 000 tCO₂eq</strong> (&times;2,1) — ajoute fabrication GPU, infrastructure, runs ratés, supply chain</li>
+        <li><strong>Mistral Large 2 (Resilio &amp; Hubblo) : 20 400 tCO₂eq</strong> — ACV complète 18 mois, incluant tout le cycle de vie. Coût par requête : <strong>1,14 gCO₂eq + 45 mL d'eau</strong> pour 400 tokens</li>
+        <li>Règle générale : le vrai coût est <strong>&times;2 à &times;2,5</strong> le chiffre déclaré par les entreprises</li>
+      </ul>
+    </div>
+    <div class="charts-grid two-col">
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Coût énergétique relatif par type de tâche IA</h3>
+          <div class="scale-toggle">
+            <button onclick="toggleScale('chartQueryType','linear',this)">Linéaire</button>
+            <button class="active" onclick="toggleScale('chartQueryType','logarithmic',this)">Log</button>
+          </div>
+        </div>
+        <p class="chart-subtitle">Multiplicateur par rapport à une classification de texte (= 1&times;)</p>
+        <div class="chart-container" style="height:280px"><canvas id="chartQueryType"></canvas></div>
+        <p class="chart-source">Sources : Bon Pote (2025) ; IEA (2026) ; Wittebolle (2025)</p>
+      </div>
+    </div>
+
+    <!-- 1.4 ENTRAÎNEMENT vs INFÉRENCE -->
+    <h3 class="sub-title" id="s-acv">Entraînement vs inférence : où est le vrai coût ?</h3>
+    <div class="charts-grid two-col">
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Entraînement cumulé vs inférence cumulée (ChatGPT, tous modèles)</h3>
+          <div class="scale-toggle">
+            <button class="active" onclick="toggleScale('chartACV','linear',this)">Linéaire</button>
+            <button onclick="toggleScale('chartACV','logarithmic',this)">Log</button>
+          </div>
+        </div>
+        <p class="chart-subtitle">En tCO₂eq. Entraînement = GPT-3+4+5 (~67 500 t min). Inférence ~10 000 t/mois.</p>
+        <div class="chart-container" style="height:280px"><canvas id="chartACV"></canvas></div>
+        <p class="chart-source">Sources : Patterson (2021) ; UNU-INWEH (2026) ; Vert le média (2024)</p>
+        <p class="confidence-note"><span class="tag tag-mesure">mesuré</span> GPT-3. <span class="tag tag-estime">estimé</span> GPT-4, GPT-5, inférence. Exclut 6+ modèles non divulgués.</p>
+      </div>
+      <div class="info-card">
+        <h3>Le calcul en clair</h3>
+        <ul>
+          <li><strong>Entraînement cumulé connu</strong> : GPT-3 (552 t) + GPT-4 (~25 000 t) + GPT-5 (~42 000 t) = <strong>~67 500 tCO₂eq</strong> minimum</li>
+          <li><strong>Inférence ChatGPT</strong> : ~10 000 tCO₂eq/mois — <strong>2,5 milliards de prompts/jour</strong> (OpenAI/TechCrunch, juillet 2025)</li>
+          <li>Après <strong>~7 mois</strong>, l'inférence cumulée dépasse l'entraînement cumulé</li>
+          <li>Sur 1 an : ratio <strong>&times;1,8</strong> en faveur de l'inférence</li>
+          <li><strong>80-90 %</strong> de la consommation IA totale = inférence (AWS, UNU-INWEH)</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 1.5 EAU -->
+    <h3 class="sub-title" id="s-eau">Consommation d'eau</h3>
+    <div class="charts-grid two-col">
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Eau évaporée pour l'entraînement de modèles</h3>
+          <div class="scale-toggle">
+            <button class="active" onclick="toggleScale('chartWaterTraining','linear',this)">Linéaire</button>
+            <button onclick="toggleScale('chartWaterTraining','logarithmic',this)">Log</button>
+          </div>
+        </div>
+        <p class="chart-subtitle">En millions de litres d'eau douce</p>
+        <div class="chart-container" style="height:240px"><canvas id="chartWaterTraining"></canvas></div>
+        <p class="chart-source">Sources : Li et al. (2023) ; Vert le média (2024)</p>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Projections de consommation d'eau</h3>
+          <div class="scale-toggle">
+            <button class="active" onclick="toggleScale('chartWaterProjection','linear',this)">Linéaire</button>
+            <button onclick="toggleScale('chartWaterProjection','logarithmic',this)">Log</button>
+          </div>
+        </div>
+        <p class="chart-subtitle">En milliards de m³/an. Deux périmètres distincts (non comparables entre eux).</p>
+        <div class="chart-container" style="height:280px"><canvas id="chartWaterProjection"></canvas></div>
+        <p class="chart-source">Sources : LBNL/Shehabi (2024) ; Li et al. (2023) ; IEA (2025)</p>
+      </div>
+    </div>
+    <div class="content-stats">
+      <div class="content-stat"><div class="cs-value">50 cl</div><div class="cs-label">d'eau par conversation ChatGPT (Vert le média)</div></div>
+      <div class="content-stat"><div class="cs-value">+60 %</div><div class="cs-label">consommation eau des datacenters en Virginie entre 2019 et 2023 (FT)</div></div>
+      <div class="content-stat"><div class="cs-value">42 %</div><div class="cs-label">de l'eau de Microsoft provient de zones en stress hydrique (2023)</div></div>
+    </div>
+
+    <!-- 1.6 TRANSPARENCE -->
+    <h3 class="sub-title" id="s-transparence">Ce qu'on ne sait pas</h3>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h3>Répartition des usages LLM par niveau de transparence</h3>
+        <p class="chart-subtitle">Part des usages sur les 20 modèles les plus utilisés (Luccioni et al., 2025)</p>
+        <div class="chart-container" style="height:200px"><canvas id="chartTransparency"></canvas></div>
+        <p class="chart-source">Source : Luccioni et al. (mai 2025), cité dans Bon Pote (2025)</p>
+      </div>
+    </div>
+    <div class="charts-grid two-col">
+      <div class="info-card" style="background:rgba(25,158,112,0.08)">
+        <h3 style="color:var(--series-3)">Les bons élèves</h3>
+        <ul>
+          <li><strong>Meta / Llama</strong> — seul parmi les 20 plus utilisés à publier des données environnementales</li>
+          <li><strong>BLOOM / BigScience</strong> — référence : 433 MWh, 30 tCO₂eq audités (Luccioni, 2022)</li>
+          <li><strong>Hugging Face</strong> — modèles open-weights mesurables via CodeCarbon</li>
+          <li><strong>DeepSeek</strong> — publie coût (5,6 M$), GPU-hours, architecture</li>
+          <li><strong>Mistral AI</strong> — ACV complète par Resilio &amp; Hubblo : 20 400 tCO₂eq, coût par requête publié</li>
+        </ul>
+      </div>
+      <div class="warning-card">
+        <h3>Les opaques</h3>
+        <ul>
+          <li><strong>OpenAI</strong> — aucune donnée vérifiable. 0,34 Wh/requête (Altman, juin 2025) sans audit</li>
+          <li><strong>Google</strong> — premières données partielles été 2025, jugées « intentionnellement sélectives »</li>
+          <li><strong>Anthropic</strong> — aucune donnée publiée sur aucune version de Claude</li>
+          <li><strong>Microsoft</strong> — ne publie pas les données des modèles co-financés</li>
+          <li><strong>xAI</strong> — opacité totale</li>
+        </ul>
+      </div>
+    </div>
+    <blockquote style="border-left:3px solid var(--series-4);padding:12px 20px;margin:24px 0;color:var(--ink-secondary);font-size:0.92rem;font-style:italic">
+      « Cela me sidère qu'on puisse acheter une voiture et connaître sa consommation au 100 km, mais qu'on utilise tous ces outils sans avoir la moindre mesure. »<br>
+      <span style="font-style:normal;font-size:0.82rem;color:var(--ink-muted)">— Sasha Luccioni, Hugging Face</span>
+    </blockquote>
+    <div class="content-stats">
+      <div class="content-stat"><div class="cs-value">84 %</div><div class="cs-label">des usages LLM = modèles sans aucune transparence environnementale</div></div>
+      <div class="content-stat"><div class="cs-value">90 %</div><div class="cs-label">des modèles avancés développés par le privé (Stanford HAI, 2024)</div></div>
+      <div class="content-stat"><div class="cs-value">58/100</div><div class="cs-label">score moyen transparence (Stanford FMTI, mai 2024, en hausse vs 37 en 2023)</div></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ======================= TAB 2 : DEMAIN ======================= -->
+<div class="tab-content" data-tab="demain">
+  <div class="container">
+
+    <h2 class="section-title" style="border-left-color:var(--series-2)">Où ça va</h2>
+    <p class="section-intro">Projections de consommation, explosion des usages, et les infrastructures massives qui se construisent.</p>
+    <nav class="tab-nav">
+      <a href="#s-projections">Projections</a>
+      <a href="#s-usages">Explosion des usages</a>
+      <a href="#s-infra">Infrastructures</a>
+    </nav>
+
+    <!-- 2.1 PROJECTIONS -->
+    <h3 class="sub-title" id="s-projections">Projections de consommation</h3>
+    <div class="charts-grid two-col">
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Scénarios IEA 2025-2035</h3>
+          <div class="scale-toggle">
+            <button class="active" onclick="toggleScale('chartGlobalConsumption','linear',this)">Linéaire</button>
+            <button onclick="toggleScale('chartGlobalConsumption','logarithmic',this)">Log</button>
+          </div>
+        </div>
+        <p class="chart-subtitle">En TWh. 3 scénarios IEA.</p>
+        <div class="chart-container" style="height:340px"><canvas id="chartGlobalConsumption"></canvas></div>
+        <p class="chart-source">Sources : IEA, Energy and AI (2025) ; Key Questions on Energy and AI (2026)</p>
+        <p class="confidence-note"><span class="tag tag-projete">projeté</span> 3 scénarios IEA. Données 2024-2025 mesurées.</p>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Consommation des datacenters en France</h3>
+          <div class="scale-toggle">
+            <button class="active" onclick="toggleScale('chartFrance','linear',this)">Linéaire</button>
+            <button onclick="toggleScale('chartFrance','logarithmic',this)">Log</button>
+          </div>
+        </div>
+        <p class="chart-subtitle">En TWh. Projections RTE, avant révision liée à l'IA.</p>
+        <div class="chart-container" style="height:340px"><canvas id="chartFrance"></canvas></div>
+        <p class="chart-source">Sources : RTE, Bilan prévisionnel 2023-2035 ; Bon Pote / Roussilhe (2025)</p>
+        <p class="confidence-note"><span class="tag tag-projete">projeté</span> À réviser à la hausse : 35 sites identifiés, dont 15 à plus de 750 MW.</p>
+      </div>
+    </div>
+    <div class="content-stats">
+      <div class="content-stat"><div class="cs-value">&times;3,7</div><div class="cs-label">multiplication prévue de la consommation des datacenters FR d'ici 2035 (ADEME) — « incompatible avec l'Accord de Paris »</div></div>
+      <div class="content-stat"><div class="cs-value">28 GW</div><div class="cs-label">objectif de puissance installée en France = moitié du parc nucléaire français</div></div>
+    </div>
+
+    <!-- 2.2 EXPLOSION DES USAGES -->
+    <h3 class="sub-title" id="s-usages">L'explosion des usages</h3>
+    <div class="content-stats">
+      <div class="content-stat"><div class="cs-value">2,5 Mds/j</div><div class="cs-label">prompts traités par ChatGPT, tous modèles (OpenAI/TechCrunch, juillet 2025)</div></div>
+      <div class="content-stat"><div class="cs-value">&times;60</div><div class="cs-label">surcoût d'une IA agentique vs un service génératif simple (UNU-INWEH)</div></div>
+      <div class="content-stat"><div class="cs-value">4-5&times;/an</div><div class="cs-label">croissance du compute d'entraînement des modèles frontière (Epoch AI)</div></div>
+      <div class="content-stat"><div class="cs-value">9 &rarr; 61 M</div><div class="cs-label">équivalents GPU en service, 2025 &rarr; 2030 (&times;6,7)</div></div>
+    </div>
+
+    <!-- 2.3 INFRASTRUCTURES -->
+    <h3 class="sub-title" id="s-infra">Les infrastructures qui se construisent</h3>
+    <div class="info-card">
+      <h3>Tensions sur les réseaux</h3>
+      <ul>
+        <li><strong>~20 %</strong> des projets de datacenters planifiés risquent des retards à cause du réseau électrique</li>
+        <li>Délais de raccordement réseau : <strong>doublés en 3 ans</strong>, nouvelles lignes : <strong>4 à 8 ans</strong></li>
+        <li>Densité de puissance par rack : <strong>&times;11</strong> entre 2020 et 2025 ; un rack en 2027 = <strong>65 ménages</strong></li>
+      </ul>
+    </div>
+    <div class="charts-grid two-col">
+      <div class="fouju-card">
+        <h3>Campus IA de Fouju (Seine-et-Marne)</h3>
+        <p style="font-size:0.85rem;color:var(--ink-secondary);margin-bottom:16px">Le futur plus grand datacenter d'Europe (Vert le média, mai 2026).</p>
+        <div class="fouju-grid">
+          <div class="fouju-item"><div class="fi-value">1,4 GW</div><div class="fi-label">Puissance (= 1 réacteur nucléaire)</div></div>
+          <div class="fouju-item"><div class="fi-value">90 ha</div><div class="fi-label">Surface (125 terrains de foot)</div></div>
+          <div class="fouju-item"><div class="fi-value">766 kt</div><div class="fi-label">CO₂eq/an</div></div>
+          <div class="fouju-item"><div class="fi-value">50 Mds &euro;</div><div class="fi-label">Investissement</div></div>
+          <div class="fouju-item"><div class="fi-value">613</div><div class="fi-label">Groupes électrogènes (fioul)</div></div>
+          <div class="fouju-item"><div class="fi-value">15 t/an</div><div class="fi-label">PFAS émis (fluides frigorigènes)</div></div>
+        </div>
+      </div>
+      <div class="info-card">
+        <h3>Investissements et énergie fossile</h3>
+        <ul>
+          <li>Investissements datacenters 2024 : <strong>~500 milliards $</strong>, dépassant le pétrole et gaz</li>
+          <li>Capex 5 plus grandes tech en 2025 : <strong>&gt;400 milliards $</strong> (+75 % attendu en 2026)</li>
+          <li><strong>~90 GW</strong> de centrales à gaz en développement aux USA pour les datacenters (Global Energy Monitor 2026)</li>
+          <li>3 centrales à charbon (Mississippi + Géorgie) : <strong>8,2 GW</strong> prolongées pour les datacenters</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ======================= TAB 3 : CONSÉQUENCES ======================= -->
+<div class="tab-content" data-tab="consequences">
+  <div class="container">
+
+    <h2 class="section-title" style="border-left-color:var(--status-critical)">Où ça nous emmène</h2>
+    <p class="section-intro">Part croissante dans le budget carbone, effet rebond, pollution, déchets.</p>
+    <nav class="tab-nav">
+      <a href="#s-budget">Budget carbone</a>
+      <a href="#s-dechets">Hardware &amp; déchets</a>
+    </nav>
+
+    <!-- 3.1 BUDGET CARBONE -->
+    <h3 class="sub-title" id="s-budget">Part croissante dans le budget carbone</h3>
+    <div class="content-stats">
+      <div class="content-stat"><div class="cs-value">10 &rarr; 62 %</div><div class="cs-label">part de l'IA dans le budget GES soutenable de l'UE, 2025 &rarr; 2030 (Green IT)</div></div>
+      <div class="content-stat"><div class="cs-value">&times;17,6</div><div class="cs-label">écart CO₂ pour la même requête : Pologne (581 g/kWh) vs France (33 g/kWh)</div></div>
+      <div class="content-stat"><div class="cs-value">180 &rarr; 300-500 Mt</div><div class="cs-label">émissions CO₂ des datacenters : 2024 &rarr; 2035 (IEA)</div></div>
+    </div>
+
+    <div class="warning-card">
+      <h3>L'effet rebond rend le découplage impossible</h3>
+      <ul>
+        <li><strong>Rebond direct</strong> : l'IA moins chère par requête (&divide;10/an) &rarr; on fait plus de requêtes</li>
+        <li><strong>Rebond indirect</strong> : l'argent économisé &rarr; réinvesti dans plus de GPU, nouveaux services</li>
+        <li><strong>Rebond structurel</strong> (Jevons) : l'efficacité rend possibles des usages qui n'existaient pas (agents &times;60, vidéo, recherche IA) &rarr; la consommation totale explose</li>
+        <li>Les performances passées (plateau 2010-2018) ne présagent pas des performances futures — les gains structurels one-shot (hyperscale, PUE, Moore) sont consommés</li>
+      </ul>
+    </div>
+
+    <div class="warning-card">
+      <h3>Réduire le coût par requête a plus d'impact que réduire le coût d'entraînement</h3>
+      <ul>
+        <li>Après ~7 mois, l'inférence cumulée dépasse l'entraînement cumulé de tous les modèles ChatGPT connus</li>
+        <li>Mais chaque <strong>nouvel usage</strong> (agents IA &times;60, recherche, vidéo) multiplie l'inférence — et donc le vrai bilan carbone</li>
+        <li>L'optimisation unitaire est annulée par la croissance des usages : c'est la définition même de l'effet rebond</li>
+      </ul>
+    </div>
+
+    <!-- 3.2 HARDWARE ET DÉCHETS -->
+    <h3 class="sub-title" id="s-dechets">Hardware, déchets et pollution</h3>
+    <div class="content-stats">
+      <div class="content-stat"><div class="cs-value">1-2 ans</div><div class="cs-label">durée de vie réelle d'un GPU sous charge IA (vs 5-7 ans annoncés)</div></div>
+      <div class="content-stat"><div class="cs-value">+179 %</div><div class="cs-label">demande mondiale en métaux du numérique, 2020 &rarr; 2050 (ADEME)</div></div>
+      <div class="content-stat"><div class="cs-value">+2,5 Mt/an</div><div class="cs-label"><span class="tag tag-projete">projeté</span> e-waste supplémentaire d'ici 2030 à cause de l'IA (Wang et al.)</div></div>
+    </div>
+    <div class="info-card">
+      <h3>Pollution locale et santé</h3>
+      <ul>
+        <li><span class="tag tag-mesure">mesuré</span> Générateurs diesel en Virginie : <strong>14 000 cas d'asthme</strong> supplémentaires/an (UC Riverside &amp; Caltech)</li>
+        <li><span class="tag tag-modelise">modélisé</span> Projections 2030 US : <strong>600 000 cas d'asthme</strong> et <strong>1 300 morts prématurées/an</strong> — modélisation, pas mesure épidémiologique</li>
+        <li><span class="tag tag-modelise">modélisé</span> Décès particules fines IA : <strong>5 &rarr; 34/jour</strong>, 2025 &rarr; 2030 (Falk/Corrêa/Luccioni 2025)</li>
+        <li><span class="tag tag-mesure">mesuré</span> Bruit intérieur datacenter : <strong>96 dB(A)</strong> (niveau tronçonneuse)</li>
+        <li><span class="tag tag-mesure">mesuré</span> Îlots de chaleur : <strong>+9 °C</strong> autour des datacenters (Université de Cambridge, mars 2026)</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+<!-- ======================= TAB 4 : LE DÉBAT ======================= -->
+<div class="tab-content" data-tab="debat">
+  <div class="container">
+
+    <h2 class="section-title" style="border-left-color:var(--series-4)">Le débat</h2>
+    <p class="section-intro">Les promesses de l'industrie, ce que la réalité montre, et la distinction cruciale entre IA spécialisée et IA généraliste.</p>
+    <nav class="tab-nav">
+      <a href="#s-promesses">Les promesses</a>
+      <a href="#s-specialise">Spécialisée vs généraliste</a>
+    </nav>
+
+    <!-- 4.1 PROMESSES -->
+    <h3 class="sub-title" id="s-promesses">Les promesses (projetées, non mesurées)</h3>
+    <div class="warning-card">
+      <span class="warning-tag">Attention : promesses non avérées</span>
+      <h3>Ces économies sont des estimations théoriques, pas des résultats mesurés</h3>
+      <ul>
+        <li>Ces chiffres proviennent du rapport IEA <em>Energy and AI</em> (2025) — l'IEA n'est pas un lobby tech mais l'agence internationale de l'énergie. Elle émet ces projections comme des <em>potentiels sous conditions</em>, pas comme des certitudes.</li>
+        <li><strong>Aucun de ces cas d'usage n'a été mesuré à l'échelle annoncée.</strong></li>
+        <li>L'ADEME (janvier 2026) constate <strong>« très peu de réductions d'émissions permises par le numérique »</strong> à ce jour.</li>
+        <li>L'effet rebond n'est pas pris en compte dans ces projections.</li>
+        <li>Ces promesses sont utilisées pour justifier la construction de nouveaux datacenters — ce que Bon Pote qualifie de <strong>« greenwashing »</strong> (Welgryn &amp; Alves Da Costa, 2025). Le lobbying tech à Bruxelles représente <strong>110 millions &euro;/an</strong>.</li>
+      </ul>
+    </div>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h3>Économies d'énergie <em>hypothétiques</em> avancées par l'IEA</h3>
+        <p class="chart-subtitle">Estimations théoriques maximales par secteur, d'ici 2035. Non mesurées à ce jour.</p>
+        <div class="chart-container" style="height:320px"><canvas id="chartPositive"></canvas></div>
+        <p class="chart-source">Source : IEA (2025). Critique : ADEME (2026) ; Vert (2026) ; Welgryn &amp; Alves Da Costa (2026)</p>
+        <p class="confidence-note"><span class="tag tag-projete">projeté</span> Tous ces chiffres sont des potentiels théoriques maximaux. Aucun n'a été mesuré. L'effet rebond n'est pas pris en compte.</p>
+      </div>
+    </div>
+    <div class="charts-grid two-col">
+      <div class="info-card">
+        <h3>Ce que ces chiffres avancent</h3>
+        <ul>
+          <li><strong>Bâtiments</strong> : ~300 TWh (= Australie + Nouvelle-Zélande)</li>
+          <li><strong>Réseau électrique</strong> : réduction des pannes de 30 à 50 %</li>
+          <li><strong>Industrie</strong> : économies supérieures à la consommation du Mexique</li>
+          <li><strong>Transport</strong> : équivalent à 120 millions de voitures</li>
+          <li><strong>Total</strong> : &gt;13 EJ d'ici 2035 (~3 % conso finale mondiale)</li>
+        </ul>
+      </div>
+      <div class="warning-card">
+        <h3>Ce que la réalité montre</h3>
+        <ul>
+          <li>Google a <strong>doublé</strong> ses émissions depuis 2019</li>
+          <li>Microsoft est <strong>50 % au-dessus</strong> de ses objectifs et cache <strong>8 Mt CO₂</strong> (Financial Times)</li>
+          <li><strong>~90 GW</strong> de nouveaux projets gaz + centrales charbon prolongées</li>
+          <li>Seulement <strong>2 %</strong> du capital-risque énergie va à l'IA-pour-l'énergie (IEA)</li>
+          <li>L'IA a accéléré la production pétrolière (Exxon-Microsoft : <strong>+50 000 barils/jour</strong>)</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 4.2 SPÉCIALISÉE vs GÉNÉRALISTE -->
+    <h3 class="sub-title" id="s-specialise">IA spécialisée vs IA généraliste : le vrai clivage</h3>
+    <div class="charts-grid two-col">
+      <div class="info-card" style="background:rgba(25,158,112,0.08)">
+        <h3 style="color:var(--series-3)">IA spécialisée : des résultats concrets et mesurés</h3>
+        <ul>
+          <li><span class="tag tag-mesure">mesuré</span> <strong>AlphaFold</strong> (DeepMind, 2020) : 200 millions de protéines, accélération &times;45 000. Modèle spécialisé, pas un LLM.</li>
+          <li><span class="tag tag-mesure">mesuré</span> <strong>Modèles climatiques IA</strong> : simulations accélérées de plusieurs ordres de grandeur.</li>
+          <li><span class="tag tag-mesure">mesuré</span> <strong>Drug discovery</strong> : criblage moléculaire réduit de plusieurs années à quelques semaines.</li>
+          <li>Point commun : des IA <strong>chirurgicales</strong> — un modèle, une tâche, un coût maîtrisé. <strong>Des ordres de grandeur moins coûteuses</strong> que les LLMs (Luccioni, FAccT 2024).</li>
+        </ul>
+      </div>
+      <div class="warning-card">
+        <h3>IA généraliste : l'effet rebond annule les gains</h3>
+        <ul>
+          <li>Les promesses d'économies reposent sur des <strong>LLMs massifs généralistes</strong> déployés à des milliards d'utilisateurs.</li>
+          <li>Ces modèles sont <strong>des ordres de grandeur plus énergivores</strong> que les IA spécialisées — pour des gains qui restent <span class="tag tag-projete">projetés</span>.</li>
+          <li>L'effet rebond annule les gains d'efficacité unitaire.</li>
+          <li>Le problème n'est pas « l'IA » en bloc. C'est la <strong>course aux modèles généraux massifs</strong> déployés à l'échelle de milliards d'utilisateurs.</li>
+        </ul>
+      </div>
+    </div>
+
+    <blockquote style="border-left:3px solid var(--series-2);padding:12px 20px;margin:24px 0;color:var(--ink-secondary);font-size:0.92rem;font-style:italic">
+      Lou Welgryn et Théo Alves Da Costa (<em>IA : le grand enfumage</em>, Payot 2026) concluent : « l'IA n'est pas une solution qui résoudra quoi que ce soit » en matière climatique. L'IEA émet elle-même ses projections comme des <em>potentiels sous conditions</em>, pas comme des certitudes.<br>
+      <span style="font-style:normal;font-size:0.82rem;color:var(--ink-muted)"><strong>Les coûts sont réels et mesurés ; les bénéfices sont hypothétiques et non mesurés.</strong></span>
+    </blockquote>
+
+  </div>
+</div>
+
+<!-- ======================= TAB 5 : SOURCES ======================= -->
+<div class="tab-content" data-tab="sources">
+  <div class="container">
+
+    <h2 class="section-title" style="border-left-color:var(--ink-muted)">Sources</h2>
+
+    <p class="source-group-title">Sources internationales (29)</p>
+    <div style="overflow-x:auto">
+    <table class="sources-table">
+      <thead><tr><th>#</th><th>Auteurs</th><th>Titre</th><th>Année</th><th>Type</th><th>URL</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>IEA</td><td>Energy and AI</td><td>2025</td><td>Rapport</td><td><a href="https://www.iea.org/reports/energy-and-ai" target="_blank">iea.org</a></td></tr>
+        <tr><td>2</td><td>IEA</td><td>Key Questions on Energy and AI</td><td>2026</td><td>Rapport</td><td><a href="https://www.iea.org/reports/key-questions-on-energy-and-ai" target="_blank">iea.org</a></td></tr>
+        <tr><td>3</td><td>IEA</td><td>Digitalisation and Energy</td><td>2017</td><td>Rapport</td><td><a href="https://www.iea.org/reports/digitalisation-and-energy" target="_blank">iea.org</a></td></tr>
+        <tr><td>4</td><td>IEA</td><td>Data Centres and Energy</td><td>2019</td><td>Rapport</td><td><a href="https://www.iea.org/commentaries/data-centres-and-energy-from-global-headlines-to-local-headaches" target="_blank">iea.org</a></td></tr>
+        <tr><td>5</td><td>Strubell, Ganesh &amp; McCallum</td><td>Energy and Policy Considerations for Deep Learning in NLP</td><td>2019</td><td>Article (ACL)</td><td><a href="https://arxiv.org/abs/1906.02243" target="_blank">arxiv.org</a></td></tr>
+        <tr><td>6</td><td>Masanet et al.</td><td>Recalibrating global data center energy-use estimates</td><td>2020</td><td>Article (Science)</td><td><a href="https://www.science.org/doi/10.1126/science.aba3758" target="_blank">science.org</a></td></tr>
+        <tr><td>7</td><td>Patterson et al. (Google)</td><td>Carbon Emissions and Large Neural Networks</td><td>2021</td><td>Article</td><td><a href="https://arxiv.org/abs/2104.10350" target="_blank">arxiv.org</a></td></tr>
+        <tr><td>8</td><td>Luccioni et al.</td><td>Estimating the Carbon Footprint of BLOOM</td><td>2022</td><td>Article</td><td><a href="https://arxiv.org/abs/2211.02001" target="_blank">arxiv.org</a></td></tr>
+        <tr><td>9</td><td>Luccioni et al.</td><td>Power Hungry Processing</td><td>2024</td><td>Article (FAccT)</td><td><a href="https://arxiv.org/abs/2311.16863" target="_blank">arxiv.org</a></td></tr>
+        <tr><td>10</td><td>Li et al.</td><td>Making AI Less "Thirsty"</td><td>2023</td><td>Article</td><td><a href="https://arxiv.org/abs/2304.03271" target="_blank">arxiv.org</a></td></tr>
+        <tr><td>11</td><td>Epoch AI</td><td>Training Compute of Frontier AI Models</td><td>2024</td><td>Recherche</td><td><a href="https://epoch.ai/blog/training-compute-of-frontier-ai-models-grows-by-4-5x-per-year" target="_blank">epoch.ai</a></td></tr>
+        <tr><td>12</td><td>Epoch AI</td><td>How Much Does It Cost to Train Frontier AI Models?</td><td>2024</td><td>Article</td><td><a href="https://arxiv.org/abs/2405.21015" target="_blank">arxiv.org</a></td></tr>
+        <tr><td>13</td><td>DeepSeek</td><td>DeepSeek-V3 Technical Report</td><td>2024</td><td>Rapport</td><td><a href="https://arxiv.org/abs/2412.19437" target="_blank">arxiv.org</a></td></tr>
+        <tr><td>14</td><td>Meta</td><td>Llama 4 announcement</td><td>2025</td><td>Blog</td><td><a href="https://ai.meta.com/blog/llama-4-multimodal-intelligence/" target="_blank">meta.com</a></td></tr>
+        <tr><td>15</td><td>Microsoft</td><td>Sustainability Report 2025</td><td>2025</td><td>Rapport</td><td><a href="https://www.microsoft.com/en-us/corporate-responsibility/sustainability/report" target="_blank">microsoft.com</a></td></tr>
+        <tr><td>16</td><td>Google</td><td>Environmental Report 2024</td><td>2024</td><td>Rapport</td><td><a href="https://sustainability.google/reports/google-2024-environmental-report/" target="_blank">google.com</a></td></tr>
+        <tr><td>17</td><td>Shehabi et al. (LBNL)</td><td>US Data Center Energy Usage Report</td><td>2024</td><td>Rapport</td><td><a href="https://datacenters.lbl.gov/" target="_blank">lbl.gov</a></td></tr>
+        <tr><td>18</td><td>David Mytton</td><td>How Much Energy Do Data Centers Use?</td><td>2022</td><td>Revue</td><td><a href="https://davidmytton.blog/how-much-energy-do-data-centers-use/" target="_blank">davidmytton.blog</a></td></tr>
+        <tr><td>19</td><td>Synergy Research Group</td><td>Hyperscale Data Center Count</td><td>2024</td><td>Industrie</td><td>synergyrg.com</td></tr>
+        <tr><td>20</td><td>Stanford CRFM</td><td>Foundation Model Transparency Index</td><td>2024</td><td>Rapport</td><td><a href="https://crfm.stanford.edu/fmti/May-2024/index.html" target="_blank">stanford.edu</a></td></tr>
+        <tr><td>21</td><td>Luccioni et al.</td><td>Transparence environnementale des LLM</td><td>2025</td><td>Article</td><td>cité dans Bon Pote</td></tr>
+        <tr><td>22</td><td>Wikipedia</td><td>Data center / GPT-4</td><td>—</td><td>Encyclopédie</td><td><a href="https://en.wikipedia.org/wiki/Data_center" target="_blank">wikipedia.org</a></td></tr>
+        <tr><td>23</td><td>UNU-INWEH (ONU)</td><td>Environmental Footprint of Data Centers and AI</td><td>2026</td><td>Rapport</td><td>—</td></tr>
+        <tr><td>24</td><td>Mistral AI / Resilio &amp; Hubblo</td><td>ACV Mistral Large 2</td><td>2025</td><td>ACV</td><td>—</td></tr>
+        <tr><td>25</td><td>Google</td><td>Données énergie par requête Gemini</td><td>2025</td><td>Rapport</td><td>—</td></tr>
+        <tr><td>26</td><td>PEReN</td><td>Mesures coût du raisonnement</td><td>2026</td><td>Rapport</td><td>—</td></tr>
+        <tr><td>27</td><td>Green IT</td><td>Part IA dans budget carbone UE</td><td>2025</td><td>Rapport</td><td>—</td></tr>
+        <tr><td>28</td><td>Falk, Corrêa, Luccioni et al.</td><td>Modélisation ACV particules fines IA</td><td>2025</td><td>Article</td><td>—</td></tr>
+        <tr><td>29</td><td>Gaëtan Wittebolle</td><td>Cheatsheet IA &amp; Climat</td><td>2025</td><td>Synthèse</td><td><a href="https://gaetanwittebolle.com/cheatsheet-ia-climat" target="_blank">gaetanwittebolle.com</a></td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p class="source-group-title">Sources françaises (10)</p>
+    <div style="overflow-x:auto">
+    <table class="sources-table">
+      <thead><tr><th>#</th><th>Auteurs</th><th>Titre</th><th>Année</th><th>Type</th><th>URL</th></tr></thead>
+      <tbody>
+        <tr><td>30</td><td>ARCEP / ADEME</td><td>Empreinte environnementale du numérique</td><td>2022–2025</td><td>Rapport</td><td><a href="https://www.arcep.fr/la-regulation/grands-dossiers-thematiques-transverses/lempreinte-environnementale-du-numerique.html" target="_blank">arcep.fr</a></td></tr>
+        <tr><td>31</td><td>Welgryn &amp; Alves Da Costa (Bon Pote)</td><td>IA : le vrai coût environnemental</td><td>2025</td><td>Article</td><td><a href="https://bonpote.com/intelligence-artificielle-le-vrai-cout-environnemental-de-la-course-a-lia/" target="_blank">bonpote.com</a></td></tr>
+        <tr><td>32</td><td>G. Roussilhe (Bon Pote)</td><td>IA génératives, 5G, satellites…</td><td>2025</td><td>Article</td><td><a href="https://bonpote.com/ia-generatives-5g-satellites-quelle-est-la-vraie-empreinte-environnementale-du-numerique/" target="_blank">bonpote.com</a></td></tr>
+        <tr><td>33</td><td>Vert le média</td><td>L'IA va-t-elle donner le coup de grâce au climat ?</td><td>2024</td><td>Article</td><td><a href="https://vert.eco/climat/lintelligence-artificielle-va-t-elle-donner-le-coup-de-grace-au-climat/" target="_blank">vert.eco</a></td></tr>
+        <tr><td>34</td><td>Vert le média</td><td>L'IA n'est pas une solution</td><td>2026</td><td>Article</td><td><a href="https://vert.eco/chaleurs-actuelles/intelligence-artificielle/face-au-dereglement-climatique-lia-nest-pas-une-solution-qui-resoudra-quoi-que-ce-soit/" target="_blank">vert.eco</a></td></tr>
+        <tr><td>35</td><td>Vert le média</td><td>Le campus IA de Fouju</td><td>2026</td><td>Article</td><td><a href="https://vert.eco/energie/on-ne-soccupe-pas-de-la-population-en-seine-et-marne-le-futur-plus-grand-datacenter-deurope-electrise-les-associations/" target="_blank">vert.eco</a></td></tr>
+        <tr><td>36</td><td>The Shift Project</td><td>Déployer la sobriété numérique</td><td>2020</td><td>Rapport</td><td><a href="https://theshiftproject.org/article/deployer-la-sobriete-numerique-rapport-shift/" target="_blank">theshiftproject.org</a></td></tr>
+        <tr><td>37</td><td>RTE</td><td>Bilan prévisionnel 2023–2035</td><td>2023</td><td>Rapport</td><td>cité dans Bon Pote</td></tr>
+        <tr><td>38</td><td>Carbone4</td><td>Réévaluation émissions Llama</td><td>—</td><td>Analyse</td><td>cité dans Bon Pote</td></tr>
+        <tr><td>39</td><td>Welgryn &amp; Alves Da Costa</td><td><em>IA : le grand enfumage</em> (livre)</td><td>2026</td><td>Livre (Payot)</td><td>—</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+  </div>
+</div>
+
+</main>
+
+<footer>
+  <div class="container">
+    <p>Compilation de sources réalisée en août 2026. Données extraites des rapports et articles cités.</p>
+    <p style="margin-top:16px;padding-top:16px;border-top:1px solid var(--grid)">
+      Cette page a été compilée avec l'aide de <strong>Claude Opus 4</strong> (Anthropic) — recherche de sources, extraction de données, génération du code HTML/JS, rédaction. L'ironie n'est pas perdue.
+    </p>
+  </div>
+</footer>
+
+<script>
+Chart.register(ChartDataLabels);
+
+var isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+var C = {
+  s1: isDark ? '#3987e5' : '#2a78d6',
+  s2: isDark ? '#d95926' : '#eb6834',
+  s3: isDark ? '#199e70' : '#1baf7a',
+  s4: isDark ? '#c98500' : '#eda100',
+  ink:    isDark ? '#ffffff' : '#0b0b0b',
+  ink2:   isDark ? '#c3c2b7' : '#52514e',
+  muted:  isDark ? '#898781' : '#898781',
+  grid:   isDark ? '#2c2c2a' : '#e1e0d9',
+  base:   isDark ? '#383835' : '#c3c2b7',
+  surface:isDark ? '#1a1a19' : '#fcfcfb',
+};
+var fontFamily = "system-ui, -apple-system, 'Segoe UI', sans-serif";
+var scaleDefaults = { ticks: { color: C.muted, font: { family: fontFamily, size: 11 } }, grid: { color: C.grid, lineWidth: 1 }, border: { color: C.base, width: 1 } };
+var tooltipStyle = { backgroundColor: isDark ? '#2c2c2a' : '#fff', titleColor: isDark ? '#fff' : '#0b0b0b', bodyColor: isDark ? '#c3c2b7' : '#52514e', borderColor: isDark ? '#383835' : '#e1e0d9', borderWidth: 1, cornerRadius: 8, padding: 12, titleFont: { family: fontFamily, weight: '600', size: 13 }, bodyFont: { family: fontFamily, size: 12 }, usePointStyle: true, boxPadding: 4 };
+
+Chart.defaults.font.family = fontFamily;
+Chart.defaults.plugins.datalabels.display = false;
+Chart.defaults.plugins.datalabels.clamp = true;
+var padV = { top: 28, right: 10, bottom: 5, left: 10 };
+var padH = { top: 10, right: 80, bottom: 5, left: 10 };
+var padLine = { top: 28, right: 55, bottom: 5, left: 10 };
+
+function fmtNum(v) { return v == null ? '' : v.toLocaleString('fr-FR'); }
+
+function hatchPattern(color) {
+  var c = document.createElement('canvas'); c.width = 10; c.height = 10;
+  var ctx = c.getContext('2d'); ctx.strokeStyle = color; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(10, 0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-2, 2); ctx.lineTo(2, -2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(8, 12); ctx.lineTo(12, 8); ctx.stroke();
+  return ctx.createPattern(c, 'repeat');
+}
+var hatchOrange = hatchPattern(C.s2);
+
+var charts = {};
+function toggleScale(chartId, mode, btn) {
+  var chart = charts[chartId]; if (!chart) return;
+  var axisKey = chart.options.indexAxis === 'y' ? 'x' : 'y';
+  var axis = chart.options.scales[axisKey];
+  axis.type = mode;
+  axis.beginAtZero = mode !== 'logarithmic';
+  chart.update();
+  btn.parentElement.querySelectorAll('button').forEach(function(b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+}
+
+// ===== TABS =====
+var tabBtns = document.querySelectorAll('.tab-btn');
+var tabContents = document.querySelectorAll('.tab-content');
+var landing = document.getElementById('landing');
+
+function switchTab(target) {
+  landing.style.display = 'none';
+  tabBtns.forEach(function(b) { b.classList.remove('active'); });
+  tabContents.forEach(function(tc) { tc.classList.remove('active'); });
+  var btn = document.querySelector('.tab-btn[data-tab="' + target + '"]');
+  if (btn) btn.classList.add('active');
+  document.querySelector('.tab-content[data-tab="' + target + '"]').classList.add('active');
+  window.scrollTo({ top: 0 });
+  setTimeout(function() { Object.values(charts).forEach(function(c) { c.resize(); }); }, 50);
+}
+
+function showHome() {
+  tabBtns.forEach(function(b) { b.classList.remove('active'); });
+  tabContents.forEach(function(tc) { tc.classList.remove('active'); });
+  landing.style.display = '';
+  window.scrollTo({ top: 0 });
+}
+
+tabBtns.forEach(function(btn) {
+  btn.addEventListener('click', function() { switchTab(this.dataset.tab); });
+});
+
+// ===== CHART: FULL TIMELINE =====
+charts['chartFullTimeline'] = new Chart(document.getElementById('chartFullTimeline'), {
+  type: 'line',
+  data: {
+    labels: ['2010','2014','2016','2018','2020','2022','2023','2024','2025','2030','2035'],
+    datasets: [
+      { label: 'Scénario haut (Lift-Off)', data: [null,null,null,null,null,null,null,415,485,1100,1700], borderColor: C.s2, borderWidth: 1.5, borderDash: [6,4], pointRadius: [0,0,0,0,0,0,0,0,0,0,5], pointBackgroundColor: C.s2, pointBorderColor: C.surface, pointBorderWidth: 2, tension: 0.35, fill: '+2', backgroundColor: isDark ? 'rgba(57,135,229,0.05)' : 'rgba(42,120,214,0.05)', spanGaps: true },
+      { label: 'Données historiques + Base Case', data: [193,194,195,200,205,290,340,415,485,945,1200], borderColor: C.s1, borderWidth: 2.5, pointRadius: [4,4,0,4,4,4,4,4,4,4,5], pointBackgroundColor: C.s1, pointBorderColor: C.surface, pointBorderWidth: 2, tension: 0.35, fill: false, segment: { borderDash: function(ctx) { return ctx.p0DataIndex >= 7 ? [6,4] : []; } } },
+      { label: 'Scénario bas (Headwinds)', data: [null,null,null,null,null,null,null,415,485,620,700], borderColor: C.s3, borderWidth: 1.5, borderDash: [6,4], pointRadius: [0,0,0,0,0,0,0,0,0,0,5], pointBackgroundColor: C.s3, pointBorderColor: C.surface, pointBorderWidth: 2, tension: 0.35, fill: false, spanGaps: true }
+    ]
+  },
+  options: { responsive: true, maintainAspectRatio: false, layout: { padding: padLine }, interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { position: 'bottom', labels: { color: C.ink2, font: { size: 11 }, usePointStyle: true, pointStyleWidth: 24, padding: 16 } }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return ctx.parsed.y !== null ? ctx.dataset.label + ' : ' + fmtNum(ctx.parsed.y) + ' TWh' : ''; } } }, datalabels: { display: function(ctx) { return ctx.dataIndex === 10; }, anchor: 'end', align: function(ctx) { return ctx.datasetIndex === 0 ? 'top' : ctx.datasetIndex === 2 ? 'bottom' : 'right'; }, offset: 6, color: function(ctx) { return [C.s2, C.s1, C.s3][ctx.datasetIndex]; }, font: { size: 12, weight: '600', family: fontFamily }, formatter: function(v) { return v !== null ? fmtNum(v) : ''; } } },
+    scales: { y: { ...scaleDefaults, beginAtZero: true, max: 1900, ticks: { ...scaleDefaults.ticks, callback: function(v) { return fmtNum(v); } }, title: { display: true, text: 'TWh', color: C.muted, font: { size: 11, family: fontFamily } } }, x: { ...scaleDefaults, grid: { display: false } } }
+  }
+});
+
+// ===== CHART: HYPERSCALE =====
+charts['chartHyperscale'] = new Chart(document.getElementById('chartHyperscale'), { type: 'bar', data: { labels: ['2015','2017','2019','2021','2024'], datasets: [{ data: [259,390,500,628,1136], backgroundColor: C.s1, borderRadius: 4, borderSkipped: 'bottom', maxBarThickness: 40 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: padV }, plugins: { legend: { display: false }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return fmtNum(ctx.parsed.y) + ' datacenters'; } } }, datalabels: { display: true, anchor: 'end', align: 'end', offset: 2, color: C.ink2, font: { size: 13, weight: '700', family: fontFamily }, formatter: function(v) { return fmtNum(v); } } }, scales: { y: { ...scaleDefaults, beginAtZero: true }, x: { ...scaleDefaults, grid: { display: false } } } } });
+
+// ===== CHART: US HISTORY =====
+charts['chartUSHistory'] = new Chart(document.getElementById('chartUSHistory'), { type: 'bar', data: { labels: ['2014-16','2018','2023'], datasets: [{ label: 'Hors IA', data: [60,74,136], backgroundColor: C.s1, borderRadius: 4, borderSkipped: 'bottom', maxBarThickness: 48 }, { label: 'Serveurs IA', data: [0,2,40], backgroundColor: C.s2, borderRadius: 4, borderSkipped: 'bottom', maxBarThickness: 48 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: padV }, plugins: { legend: { position: 'bottom', labels: { color: C.ink2, font: { size: 11 }, usePointStyle: true, pointStyleWidth: 16, padding: 16 } }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return ctx.dataset.label + ' : ' + ctx.parsed.y + ' TWh'; } } }, datalabels: { display: function(ctx) { var v = ctx.dataset.data[ctx.dataIndex]; return v != null && v > 0; }, anchor: 'end', align: 'end', offset: 2, color: C.ink2, font: { size: 11, weight: '600', family: fontFamily }, formatter: function(v) { return v + ' TWh'; } } }, scales: { x: { ...scaleDefaults, grid: { display: false }, stacked: true }, y: { ...scaleDefaults, beginAtZero: true, stacked: true, ticks: { ...scaleDefaults.ticks, callback: function(v) { return v + ' TWh'; } } } } } });
+
+// ===== CHART: GEO =====
+charts['chartGeo'] = new Chart(document.getElementById('chartGeo'), { type: 'bar', data: { labels: ['États-Unis','Chine','Europe','Reste du monde'], datasets: [{ data: [45,25,15,15], backgroundColor: C.s1, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 24 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: padH }, indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return ctx.parsed.x + ' %'; } } }, datalabels: { display: true, anchor: 'end', align: 'end', offset: 4, color: C.ink2, font: { size: 12, weight: '600', family: fontFamily }, formatter: function(v) { return v + ' %'; } } }, scales: { x: { ...scaleDefaults, max: 55, ticks: { ...scaleDefaults.ticks, callback: function(v) { return v + '%'; } } }, y: { ...scaleDefaults, grid: { display: false } } } } });
+
+// ===== CHART: EMISSIONS =====
+charts['chartEmissions'] = new Chart(document.getElementById('chartEmissions'), { type: 'bar', data: { labels: ['2024 (actuel)','2035 Base Case','2035 Lift-Off'], datasets: [{ data: [180,300,500], backgroundColor: [C.s1,C.s1,C.s2], borderRadius: 4, borderSkipped: 'bottom', maxBarThickness: 48 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: padV }, plugins: { legend: { display: false }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return fmtNum(ctx.parsed.y) + ' Mt CO₂'; } } }, datalabels: { display: true, anchor: 'end', align: 'end', offset: 2, color: C.ink2, font: { size: 12, weight: '600', family: fontFamily }, formatter: function(v) { return fmtNum(v) + ' Mt'; } } }, scales: { y: { ...scaleDefaults, beginAtZero: true, ticks: { ...scaleDefaults.ticks, callback: function(v) { return v + ' Mt'; } } }, x: { ...scaleDefaults, grid: { display: false }, ticks: { ...scaleDefaults.ticks, font: { ...scaleDefaults.ticks.font, size: 10 } } } } } });
+
+// ===== CHART: TRAINING CO2 =====
+charts['chartTrainingCO2'] = new Chart(document.getElementById('chartTrainingCO2'), { type: 'bar', data: {
+  labels: ['BLOOM (176B, 2022)','Llama 3.1 8B (2024)','GPT-3 (175B, 2020)','Llama 3.1 70B (2024)','Llama 3.1 405B (2024)','Llama 3.1 405B (Carbone4, périm. complet, 2024)','Mistral Large 2 (ACV 18 mois, 2025)','GPT-4 (~1T, 2023)','GPT-5 (2025)'],
+  datasets: [
+    { label: 'Mesuré / déclaré', data: [50.5,420,552,2040,8930,19000,20400,null,null], backgroundColor: C.s1, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 22, datalabels: { color: C.ink2, font: { size: 11, weight: '600', family: fontFamily }, formatter: function(v) { return v == null ? '' : fmtNum(v) + ' t'; } } },
+    { label: 'Estimé (UNU-INWEH 2026)', data: [null,null,null,null,null,null,null,25000,42000], backgroundColor: hatchOrange, borderColor: C.s2, borderWidth: 1.5, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 22, datalabels: { color: C.s2, font: { size: 11, weight: '600', family: fontFamily, style: 'italic' }, formatter: function(v) { return v == null ? '' : '~' + fmtNum(v) + ' t'; } } }
+  ]
+}, options: { responsive: true, maintainAspectRatio: false, layout: { padding: padH }, indexAxis: 'y', plugins: { legend: { position: 'bottom', labels: { color: C.ink2, font: { size: 11 }, usePointStyle: true, pointStyleWidth: 16, padding: 16 } }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return ctx.dataset.label + ' : ' + fmtNum(ctx.parsed.x) + ' tCO₂eq'; } } }, datalabels: { display: true, anchor: 'end', align: 'end', offset: 4 } }, scales: { x: { ...scaleDefaults, type: 'logarithmic', stacked: true, ticks: { ...scaleDefaults.ticks, callback: function(v) { if ([10,100,1000,10000,100000].includes(v)) return fmtNum(v); return ''; } } }, y: { ...scaleDefaults, stacked: true, grid: { display: false }, ticks: { ...scaleDefaults.ticks, font: { ...scaleDefaults.ticks.font, size: 10 } } } } } });
+
+// ===== CHART: TRAINING ENERGY =====
+charts['chartTrainingEnergy'] = new Chart(document.getElementById('chartTrainingEnergy'), { type: 'bar', data: { labels: ['BLOOM (176B, 2022)','GPT-3 (175B, 2020)','Llama 3.1 70B (2024)','Llama 3.1 405B (2024)','GPT-4 (~1T, 2023)'], datasets: [{ data: [0.433,1.3,1.9,8.6,42], backgroundColor: C.s1, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 22 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: padH }, indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return ctx.parsed.x + ' GWh'; } } }, datalabels: { display: true, anchor: 'end', align: 'end', offset: 4, color: C.ink2, font: { size: 12, weight: '600', family: fontFamily }, formatter: function(v) { return v + ' GWh'; } } }, scales: { x: { ...scaleDefaults, type: 'logarithmic', ticks: { ...scaleDefaults.ticks, callback: function(v) { if ([0.1,1,10,100].includes(v)) return v; return ''; } } }, y: { ...scaleDefaults, grid: { display: false } } } } });
+
+// ===== CHART: TRAINING COST =====
+charts['chartTrainingCost'] = new Chart(document.getElementById('chartTrainingCost'), { type: 'bar', data: { labels: ['DeepSeek-V3 (671B, 2024)','GPT-4 (~1T, 2023)','Projection 2027 (Epoch AI)'], datasets: [{ data: [5.6,100,1000], backgroundColor: [C.s1,C.s1,C.s2], borderRadius: 4, borderSkipped: 'start', maxBarThickness: 24 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: padH }, indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return fmtNum(ctx.parsed.x) + ' M$'; } } }, datalabels: { display: true, anchor: 'end', align: 'end', offset: 4, color: C.ink2, font: { size: 12, weight: '600', family: fontFamily }, formatter: function(v, ctx) { var s = ['~5,6 M$','>100 M$','>1 000 M$ (proj.)']; return s[ctx.dataIndex]; } } }, scales: { x: { ...scaleDefaults, beginAtZero: true, ticks: { ...scaleDefaults.ticks, callback: function(v) { return v + ' M$'; } } }, y: { ...scaleDefaults, grid: { display: false }, ticks: { ...scaleDefaults.ticks, font: { ...scaleDefaults.ticks.font, size: 10 } } } } } });
+
+// ===== CHART: QUERY TYPE =====
+charts['chartQueryType'] = new Chart(document.getElementById('chartQueryType'), { type: 'bar', data: { labels: ['Classification texte','Génération texte','Raisonnement (CoT)','Génération image','Génération vidéo (6s)'], datasets: [{ data: [1,25,97,1500,38000], backgroundColor: C.s1, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 20 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: padH }, indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return '×' + fmtNum(ctx.parsed.x); } } }, datalabels: { display: true, anchor: 'end', align: 'end', offset: 4, color: C.ink2, font: { size: 11, weight: '600', family: fontFamily }, formatter: function(v) { return '×' + fmtNum(v); } } }, scales: { x: { ...scaleDefaults, type: 'logarithmic', ticks: { ...scaleDefaults.ticks, callback: function(v) { if ([1,10,100,1000,10000].includes(v)) return '×' + fmtNum(v); return ''; } } }, y: { ...scaleDefaults, grid: { display: false }, ticks: { ...scaleDefaults.ticks, font: { ...scaleDefaults.ticks.font, size: 10 } } } } } });
+
+// ===== CHART: ACV =====
+charts['chartACV'] = new Chart(document.getElementById('chartACV'), { type: 'bar', data: { labels: ['Entraînement seul','Mois 1','Mois 3','Mois 7','Mois 12'], datasets: [{ label: 'Entraînement cumulé connu (GPT-3+4+5)', data: [67500,67500,67500,67500,67500], backgroundColor: C.s1, borderRadius: 4, borderSkipped: 'bottom', maxBarThickness: 32 },{ label: 'Inférence cumulée (~10 000 t/mois, tous modèles)', data: [0,10000,30000,70000,120000], backgroundColor: C.s2, borderRadius: 4, borderSkipped: 'bottom', maxBarThickness: 32 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: padV }, plugins: { legend: { position: 'bottom', labels: { color: C.ink2, font: { size: 11 }, usePointStyle: true, pointStyleWidth: 16, padding: 16 } }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return ctx.dataset.label + ' : ' + fmtNum(ctx.parsed.y) + ' tCO₂eq'; } } }, datalabels: { display: function(ctx) { var v = ctx.dataset.data[ctx.dataIndex]; return v > 0; }, anchor: 'end', align: 'end', offset: 2, color: C.ink2, font: { size: 10, weight: '600', family: fontFamily }, formatter: function(v) { return v >= 1000 ? fmtNum(v / 1000) + 'k' : fmtNum(v); } } }, scales: { x: { ...scaleDefaults, stacked: true, grid: { display: false } }, y: { ...scaleDefaults, stacked: true, beginAtZero: true, ticks: { ...scaleDefaults.ticks, callback: function(v) { return v >= 1000 ? fmtNum(v / 1000) + 'k t' : v + ' t'; } } } } } });
+
+// ===== CHART: WATER TRAINING =====
+charts['chartWaterTraining'] = new Chart(document.getElementById('chartWaterTraining'), { type: 'bar', data: { labels: ['GPT-3 (évaporation directe)','GPT-3 (total refroidissement)'], datasets: [{ data: [0.7,5.4], backgroundColor: C.s1, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 24 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: padH }, indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return ctx.parsed.x + ' millions de litres'; } } }, datalabels: { display: true, anchor: 'end', align: 'end', offset: 4, color: C.ink2, font: { size: 12, weight: '600', family: fontFamily }, formatter: function(v) { return v + ' M litres'; } } }, scales: { x: { ...scaleDefaults, beginAtZero: true, ticks: { ...scaleDefaults.ticks, callback: function(v) { return v + ' M L'; } } }, y: { ...scaleDefaults, grid: { display: false }, ticks: { ...scaleDefaults.ticks, font: { ...scaleDefaults.ticks.font, size: 10 } } } } } });
+
+// ===== CHART: WATER PROJECTION =====
+charts['chartWaterProjection'] = new Chart(document.getElementById('chartWaterProjection'), { type: 'bar', data: { labels: ['US directe 2020 (LBNL)','US directe 2028 basse (LBNL)','US directe 2028 haute (LBNL)','US indirecte 2023 (LBNL)','Mondiale IA 2027 basse (Li)','Mondiale IA 2027 haute (Li)'], datasets: [{ label: 'Eau directe (refroidissement)', data: [0.066,0.15,0.275,null,null,null], backgroundColor: C.s1, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 22, datalabels: { color: C.ink2, font: { size: 11, weight: '600', family: fontFamily }, formatter: function(v) { return v == null ? '' : v + ' Mds m³'; } } },{ label: 'Eau indirecte (production élec.)', data: [null,null,null,0.8,null,null], backgroundColor: C.s4, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 22, datalabels: { color: C.ink2, font: { size: 11, weight: '600', family: fontFamily }, formatter: function(v) { return v == null ? '' : v + ' Mds m³'; } } },{ label: 'Eau totale IA mondiale (directe + indirecte)', data: [null,null,null,null,4.2,6.6], backgroundColor: C.s2, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 22, datalabels: { color: C.ink2, font: { size: 11, weight: '600', family: fontFamily }, formatter: function(v) { return v == null ? '' : v + ' Mds m³'; } } }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: padH }, indexAxis: 'y', plugins: { legend: { position: 'bottom', labels: { color: C.ink2, font: { size: 10 }, usePointStyle: true, pointStyleWidth: 16, padding: 12 } }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return ctx.dataset.label + ' : ' + ctx.parsed.x + ' milliards m³'; } } }, datalabels: { display: true, anchor: 'end', align: 'end', offset: 4 } }, scales: { x: { ...scaleDefaults, stacked: true, beginAtZero: true, ticks: { ...scaleDefaults.ticks, callback: function(v) { return v + ' Mds m³'; } } }, y: { ...scaleDefaults, stacked: true, grid: { display: false }, ticks: { ...scaleDefaults.ticks, font: { ...scaleDefaults.ticks.font, size: 9 } } } } } });
+
+// ===== CHART: TRANSPARENCY =====
+charts['chartTransparency'] = new Chart(document.getElementById('chartTransparency'), { type: 'bar', data: { labels: ['Aucune transparence','Mesurable par des tiers','Données publiées'], datasets: [{ data: [84,14,2], backgroundColor: [C.s2,C.s4,C.s3], borderRadius: 4, borderSkipped: 'start', maxBarThickness: 28 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: padH }, indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return ctx.parsed.x + ' % des usages'; } } }, datalabels: { display: true, anchor: 'end', align: 'end', offset: 4, color: C.ink2, font: { size: 13, weight: '700', family: fontFamily }, formatter: function(v) { return v + ' %'; } } }, scales: { x: { ...scaleDefaults, beginAtZero: true, max: 100, ticks: { ...scaleDefaults.ticks, callback: function(v) { return v + ' %'; } } }, y: { ...scaleDefaults, grid: { display: false } } } } });
+
+// ===== CHART: GLOBAL CONSUMPTION (TAB 2) =====
+charts['chartGlobalConsumption'] = new Chart(document.getElementById('chartGlobalConsumption'), {
+  type: 'line', data: { labels: ['2020','2023','2024','2025','2030','2035'], datasets: [
+    { label: 'Scénario haut (Lift-Off)', data: [205,340,415,485,1100,1700], borderColor: C.s2, borderWidth: 1.5, borderDash: [6,4], pointRadius: [0,0,0,0,0,5], pointBackgroundColor: C.s2, pointBorderColor: C.surface, pointBorderWidth: 2, tension: 0.35, fill: '+2', backgroundColor: isDark ? 'rgba(57,135,229,0.06)' : 'rgba(42,120,214,0.06)' },
+    { label: 'Scénario de base (IEA)', data: [205,340,415,485,945,1200], borderColor: C.s1, borderWidth: 2.5, pointRadius: [4,4,4,4,4,5], pointBackgroundColor: C.s1, pointBorderColor: C.surface, pointBorderWidth: 2, tension: 0.35, fill: false },
+    { label: 'Scénario bas (Headwinds)', data: [205,340,415,485,620,700], borderColor: C.s3, borderWidth: 1.5, borderDash: [6,4], pointRadius: [0,0,0,0,0,5], pointBackgroundColor: C.s3, pointBorderColor: C.surface, pointBorderWidth: 2, tension: 0.35, fill: false }
+  ] },
+  options: { responsive: true, maintainAspectRatio: false, layout: { padding: padLine }, interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { position: 'bottom', labels: { color: C.ink2, font: { size: 11 }, usePointStyle: true, pointStyleWidth: 24, padding: 16 } }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return ctx.dataset.label + ' : ' + fmtNum(ctx.parsed.y) + ' TWh'; } } }, datalabels: { display: function(ctx) { return ctx.dataIndex === 5; }, anchor: 'end', align: function(ctx) { return ctx.datasetIndex === 0 ? 'top' : ctx.datasetIndex === 2 ? 'bottom' : 'right'; }, offset: 6, color: function(ctx) { return [C.s2, C.s1, C.s3][ctx.datasetIndex]; }, font: { size: 12, weight: '600', family: fontFamily }, formatter: function(v) { return fmtNum(v); } } },
+    scales: { y: { ...scaleDefaults, beginAtZero: true, max: 1900, ticks: { ...scaleDefaults.ticks, callback: function(v) { return fmtNum(v) + ' TWh'; } } }, x: { ...scaleDefaults, grid: { display: false } } }
+  }
+});
+
+// ===== CHART: FRANCE =====
+charts['chartFrance'] = new Chart(document.getElementById('chartFrance'), { type: 'bar', data: { labels: ['2020','2030 (proj.)','2035 (proj.)'], datasets: [{ data: [10,17.5,25.5], backgroundColor: C.s1, borderRadius: 4, borderSkipped: 'bottom', maxBarThickness: 48 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: padV }, plugins: { legend: { display: false }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return ctx.parsed.y + ' TWh'; } } }, datalabels: { display: true, anchor: 'end', align: 'end', offset: 2, color: C.ink2, font: { size: 13, weight: '700', family: fontFamily }, formatter: function(v) { return v + ' TWh'; } } }, scales: { y: { ...scaleDefaults, beginAtZero: true, max: 35, ticks: { ...scaleDefaults.ticks, callback: function(v) { return v + ' TWh'; } } }, x: { ...scaleDefaults, grid: { display: false } } } } });
+
+// ===== CHART: POSITIVE =====
+charts['chartPositive'] = new Chart(document.getElementById('chartPositive'), { type: 'bar', data: { labels: ['Bâtiments (non mesuré)','Réseau électrique (non mesuré)','Industrie (non mesuré)','Transport (non mesuré)','Total annoncé (non mesuré)'], datasets: [{ data: [300,35,500,800,3600], backgroundColor: C.muted, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 22 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: padH }, indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { var e = ['~300 TWh (= Australie + NZ) — non mesuré','-30 à 50 % de pannes — non mesuré','> conso totale du Mexique — non mesuré','= 120 millions de voitures — non mesuré','>13 EJ (~3 % conso mondiale) — non mesuré']; return e[ctx.dataIndex]; } } }, datalabels: { display: true, anchor: 'end', align: 'end', offset: 4, color: C.muted, font: { size: 10, weight: '500', family: fontFamily, style: 'italic' }, formatter: function(v, ctx) { var l = ['300 TWh ?','-30 à 50 % ?','> Mexique ?','120M voitures ?','>13 EJ ?']; return l[ctx.dataIndex]; } } }, scales: { x: { ...scaleDefaults, display: false }, y: { ...scaleDefaults, grid: { display: false }, ticks: { ...scaleDefaults.ticks, font: { ...scaleDefaults.ticks.font, size: 11 } } } } } });
+</script>
+</body>
+</html>
