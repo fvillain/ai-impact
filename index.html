@@ -143,6 +143,21 @@ body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background
 .fouju-item .fi-value { font-size: 1.3rem; font-weight: 700; color: var(--ink-primary); }
 .fouju-item .fi-label { font-size: 0.78rem; color: var(--ink-secondary); }
 
+/* COOLING METHOD CARDS */
+.cooling-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 24px 0; }
+.cooling-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px 18px 16px; position: relative; }
+.cooling-card .cc-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.cooling-card .cc-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+.cooling-card .cc-name { font-size: 0.88rem; font-weight: 700; color: var(--ink-primary); line-height: 1.2; }
+.cooling-card .cc-desc { font-size: 0.78rem; color: var(--ink-secondary); line-height: 1.4; margin-bottom: 12px; }
+.cooling-card .cc-metric { display: flex; justify-content: space-between; font-size: 0.75rem; padding: 4px 0; border-top: 1px solid var(--grid); }
+.cooling-card .cc-metric-label { color: var(--ink-muted); }
+.cooling-card .cc-metric-value { color: var(--ink-primary); font-weight: 600; }
+.cooling-card .cc-water-bar { height: 6px; background: var(--grid); border-radius: 3px; margin: 10px 0 4px; overflow: hidden; }
+.cooling-card .cc-water-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+.cooling-card .cc-water-label { font-size: 0.7rem; color: var(--ink-muted); }
+.cooling-card .cc-where { font-size: 0.72rem; color: var(--ink-muted); margin-top: 8px; font-style: italic; }
+
 /* SOURCES TABLE */
 .sources-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
 .sources-table th { text-align: left; font-weight: 600; padding: 10px 12px; border-bottom: 2px solid var(--baseline); color: var(--ink-secondary); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
@@ -260,9 +275,11 @@ footer p { margin-bottom: 0; }
     <nav class="tab-nav">
       <a href="#s-plateau">Plateau &amp; rupture</a>
       <a href="#s-conso">Consommation</a>
+      <a href="#s-comparaison">En contexte</a>
       <a href="#s-modeles">Coût des modèles</a>
       <a href="#s-acv">Entraînement vs inférence</a>
       <a href="#s-eau">Eau</a>
+      <a href="#s-refroidissement">Refroidissement</a>
       <a href="#s-transparence">Transparence</a>
     </nav>
 
@@ -345,6 +362,30 @@ footer p { margin-bottom: 0; }
       <div class="content-stat"><div class="cs-value">22 %</div><div class="cs-label">de l'électricité irlandaise consommée par les datacenters en 2024</div></div>
       <div class="content-stat"><div class="cs-value">2,7 TWh</div><div class="cs-label">datacenters de colocation français 2024, 178 000 tCO₂eq (Arcep)</div></div>
       <div class="content-stat"><div class="cs-value">29,5 Mt</div><div class="cs-label">CO₂eq : empreinte numérique France (4,4 % national, ADEME/ARCEP 2025)</div></div>
+    </div>
+
+    <h3 class="sub-title" id="s-comparaison">En contexte : comparaison avec d'autres secteurs</h3>
+    <div class="charts-grid two-col">
+      <div class="chart-card">
+        <h3>Qui consomme l'électricité mondiale ? (2025)</h3>
+        <p class="chart-subtitle">Répartition des ~30 000 TWh mondiaux par secteur. Les datacenters = 1,6 %.</p>
+        <div class="chart-container" style="height:340px"><canvas id="chartPieElec"></canvas></div>
+        <p class="chart-source">Sources : IEA (2024, 2025)</p>
+        <p class="confidence-note"><span class="tag tag-mesure">mesuré</span> Tous secteurs (IEA). Datacenters isolés du tertiaire.</p>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Datacenters vs pays (électricité)</h3>
+          <div class="scale-toggle">
+            <button class="active" onclick="toggleScale('chartCompareElec','linear',this)">Linéaire</button>
+            <button onclick="toggleScale('chartCompareElec','logarithmic',this)">Log</button>
+          </div>
+        </div>
+        <p class="chart-subtitle">En TWh/an. Les datacenters consomment déjà plus que la France.</p>
+        <div class="chart-container" style="height:340px"><canvas id="chartCompareElec"></canvas></div>
+        <p class="chart-source">Sources : Ember (2025) ; CCAF (2025) ; IEA (2025) ; International Aluminium Institute</p>
+        <p class="confidence-note"><span class="tag tag-mesure">mesuré</span> Pays et Bitcoin. <span class="tag tag-estime">estimé</span> Aluminium. <span class="tag tag-projete">projeté</span> Datacenters 2030.</p>
+      </div>
     </div>
 
     <div class="charts-grid two-col">
@@ -504,6 +545,90 @@ footer p { margin-bottom: 0; }
       <div class="content-stat"><div class="cs-value">42 %</div><div class="cs-label">de l'eau de Microsoft provient de zones en stress hydrique (2023)</div></div>
     </div>
 
+    <h3 class="sub-title" id="s-refroidissement">Comment les datacenters consomment l'eau</h3>
+    <p style="font-size:0.88rem;color:var(--ink-secondary);margin-bottom:8px;max-width:700px">Tous les datacenters ne consomment pas l'eau de la même façon. La méthode de refroidissement détermine si l'eau est <strong>évaporée</strong> (perdue pour le bassin local) ou <strong>recyclée</strong>.</p>
+    <div class="cooling-grid">
+      <div class="cooling-card">
+        <div class="cc-header">
+          <div class="cc-icon" style="background:rgba(208,59,59,0.12);color:var(--status-critical)">&#9778;</div>
+          <div class="cc-name">Tours de refroidissement</div>
+        </div>
+        <div class="cc-desc">L'eau s'évapore au contact de l'air chaud. Elle est <strong>perdue</strong> — elle ne revient pas dans le bassin versant.</div>
+        <div class="cc-water-bar"><div class="cc-water-fill" style="width:90%;background:var(--status-critical)"></div></div>
+        <div class="cc-water-label">Eau directe : élevée</div>
+        <div class="cc-metric"><span class="cc-metric-label">WUE</span><span class="cc-metric-value">~1,8 L/kWh</span></div>
+        <div class="cc-metric"><span class="cc-metric-label">PUE</span><span class="cc-metric-value">1,2–1,4</span></div>
+        <div class="cc-metric"><span class="cc-metric-label">1 MW =</span><span class="cc-metric-value">25,5 M L/an</span></div>
+        <div class="cc-where">Virginie, Arizona, Texas — zones chaudes</div>
+      </div>
+      <div class="cooling-card">
+        <div class="cc-header">
+          <div class="cc-icon" style="background:rgba(250,178,25,0.12);color:var(--status-warning)">&#9729;</div>
+          <div class="cc-name">Adiabatique</div>
+        </div>
+        <div class="cc-desc">Eau pulvérisée sur des échangeurs ou dans le flux d'air. Moins gourmand que les tours mais toujours évaporatif.</div>
+        <div class="cc-water-bar"><div class="cc-water-fill" style="width:50%;background:var(--status-warning)"></div></div>
+        <div class="cc-water-label">Eau directe : modérée</div>
+        <div class="cc-metric"><span class="cc-metric-label">WUE</span><span class="cc-metric-value">~0,5–1,5 L/kWh</span></div>
+        <div class="cc-metric"><span class="cc-metric-label">PUE</span><span class="cc-metric-value">1,1–1,3</span></div>
+        <div class="cc-where">Climats tempérés — usage mixte selon saison</div>
+      </div>
+      <div class="cooling-card">
+        <div class="cc-header">
+          <div class="cc-icon" style="background:rgba(12,163,12,0.12);color:var(--status-good)">&#10052;</div>
+          <div class="cc-name">Free cooling (air extérieur)</div>
+        </div>
+        <div class="cc-desc">L'air froid extérieur refroidit directement. <strong>Aucune eau</strong> consommée — mais limité aux climats froids (&lt;18 °C).</div>
+        <div class="cc-water-bar"><div class="cc-water-fill" style="width:0%"></div></div>
+        <div class="cc-water-label">Eau directe : zéro</div>
+        <div class="cc-metric"><span class="cc-metric-label">WUE</span><span class="cc-metric-value">~0 L/kWh</span></div>
+        <div class="cc-metric"><span class="cc-metric-label">PUE</span><span class="cc-metric-value">1,1–1,2</span></div>
+        <div class="cc-where">Nordiques, Irlande, Canada — climats frais</div>
+      </div>
+      <div class="cooling-card" style="border-color:var(--series-1);border-width:2px">
+        <div class="cc-header">
+          <div class="cc-icon" style="background:rgba(42,120,214,0.12);color:var(--series-1)">&#9832;</div>
+          <div class="cc-name">Liquide direct / immersion</div>
+        </div>
+        <div class="cc-desc">Le fluide circule directement sur les puces ou les serveurs sont immergés. <strong>Zéro eau</strong>, efficacité maximale.</div>
+        <div class="cc-water-bar"><div class="cc-water-fill" style="width:0%"></div></div>
+        <div class="cc-water-label">Eau directe : zéro</div>
+        <div class="cc-metric"><span class="cc-metric-label">WUE</span><span class="cc-metric-value">~0 L/kWh</span></div>
+        <div class="cc-metric"><span class="cc-metric-label">PUE</span><span class="cc-metric-value">1,02–1,10</span></div>
+        <div class="cc-metric"><span class="cc-metric-label">Capacité</span><span class="cc-metric-value">100+ kW/rack</span></div>
+        <div class="cc-where">Tendance IA — NVIDIA recommande pour H100/B200</div>
+      </div>
+    </div>
+    <div class="warning-card">
+      <h3>L'eau invisible : l'eau indirecte de la production d'électricité</h3>
+      <ul>
+        <li>Même un datacenter « sans eau » consomme de l'eau <strong>indirectement</strong> : les centrales thermiques et nucléaires utilisent d'énormes quantités d'eau de refroidissement.</li>
+        <li>Eau indirecte moyenne : <strong>7,6 L/kWh</strong> — soit <strong>4&times;</strong> plus que le refroidissement direct évaporatif (1,8 L/kWh).</li>
+        <li>C'est pourquoi les projections de Li et al. (4,2–6,6 km³ en 2027) incluent l'eau directe <em>et</em> indirecte.</li>
+        <li><strong>Tendance IA</strong> : les GPU H100/B200 (700–1 000 W/puce) rendent le refroidissement par air insuffisant. L'industrie migre vers le <strong>liquide direct</strong> — moins d'eau, meilleur PUE, mais infrastructure coûteuse.</li>
+      </ul>
+    </div>
+
+    <div class="charts-grid two-col">
+      <div class="chart-card">
+        <h3>En contexte : l'eau de l'IA vs besoins humains</h3>
+        <p class="chart-subtitle">Projection 2027 (Li et al.) comparée aux prélèvements d'eau de pays entiers, en km³/an.</p>
+        <div class="chart-container" style="height:300px"><canvas id="chartWaterContext"></canvas></div>
+        <p class="chart-source">Sources : Li et al. (2023) ; FAO AQUASTAT (2020) ; IEA (2025)</p>
+        <p class="confidence-note"><span class="tag tag-mesure">mesuré</span> Pays (FAO). <span class="tag tag-projete">projeté</span> IA 2027 (Li et al., direct + indirect).</p>
+      </div>
+      <div class="warning-card">
+        <h3>Ce que ces chiffres signifient pour les populations</h3>
+        <ul>
+          <li>En 2027, l'IA pourrait prélever <strong>4,2 à 6,6 km³ d'eau/an</strong> (refroidissement + eau pour l'électricité)</li>
+          <li>C'est l'eau quotidienne de <strong>120 à 190 millions de personnes</strong> (à 100 L/jour, norme OMS de confort)</li>
+          <li>À l'échelle mondiale, ça reste marginal (<strong>0,1 à 0,2 %</strong> des prélèvements). Mais les datacenters se concentrent là où l'eau manque déjà :</li>
+          <li><strong>Virginie</strong> : +60 % en 4 ans. <strong>Arizona</strong> : stress hydrique chronique. <strong>42 %</strong> de l'eau de Microsoft vient de zones en stress.</li>
+          <li>Un datacenter ne « consomme » pas l'eau comme un champ — il l'<strong>évapore</strong> dans ses tours de refroidissement. Cette eau ne revient pas dans le bassin local.</li>
+        </ul>
+      </div>
+    </div>
+
     <!-- 1.6 TRANSPARENCE -->
     <h3 class="sub-title" id="s-transparence">Ce qu'on ne sait pas</h3>
     <div class="charts-grid">
@@ -650,6 +775,7 @@ footer p { margin-bottom: 0; }
     <p class="section-intro">Part croissante dans le budget carbone, effet rebond, pollution, déchets.</p>
     <nav class="tab-nav">
       <a href="#s-budget">Budget carbone</a>
+      <a href="#s-compare-co2">vs autres secteurs</a>
       <a href="#s-dechets">Hardware &amp; déchets</a>
     </nav>
 
@@ -659,6 +785,30 @@ footer p { margin-bottom: 0; }
       <div class="content-stat"><div class="cs-value">10 &rarr; 62 %</div><div class="cs-label">part de l'IA dans le budget GES soutenable de l'UE, 2025 &rarr; 2030 (Green IT)</div></div>
       <div class="content-stat"><div class="cs-value">&times;17,6</div><div class="cs-label">écart CO₂ pour la même requête : Pologne (581 g/kWh) vs France (33 g/kWh)</div></div>
       <div class="content-stat"><div class="cs-value">180 &rarr; 300-500 Mt</div><div class="cs-label">émissions CO₂ des datacenters : 2024 &rarr; 2035 (IEA)</div></div>
+    </div>
+
+    <h3 class="sub-title" id="s-compare-co2">Datacenters vs autres secteurs</h3>
+    <div class="charts-grid two-col">
+      <div class="chart-card">
+        <h3>Émissions CO&#8322; mondiales par secteur (2024)</h3>
+        <p class="chart-subtitle">Répartition des ~37 400 Mt CO₂ fossiles. Datacenters = 0,5 % — en forte croissance.</p>
+        <div class="chart-container" style="height:340px"><canvas id="chartPieCO2"></canvas></div>
+        <p class="chart-source">Sources : IEA (2024, 2025) ; UNEP (2022)</p>
+        <p class="confidence-note"><span class="tag tag-mesure">mesuré</span> Tous secteurs (IEA). Datacenters isolés de l'électricité &amp; chaleur.</p>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Trajectoire des datacenters vs grands émetteurs</h3>
+          <div class="scale-toggle">
+            <button class="active" onclick="toggleScale('chartCompareCO2','linear',this)">Linéaire</button>
+            <button onclick="toggleScale('chartCompareCO2','logarithmic',this)">Log</button>
+          </div>
+        </div>
+        <p class="chart-subtitle">En Mt CO₂/an. De 180 Mt aujourd'hui à potentiellement 500 Mt en 2035.</p>
+        <div class="chart-container" style="height:340px"><canvas id="chartCompareCO2"></canvas></div>
+        <p class="chart-source">Sources : IEA (2025) ; ATAG ; IMO (2020) ; Chatham House (2018) ; World Steel Assn</p>
+        <p class="confidence-note"><span class="tag tag-mesure">mesuré</span> Tous secteurs. <span class="tag tag-projete">projeté</span> Datacenters 2035.</p>
+      </div>
     </div>
 
     <div class="warning-card">
@@ -999,6 +1149,28 @@ charts['chartWaterTraining'] = new Chart(document.getElementById('chartWaterTrai
 // ===== CHART: WATER PROJECTION =====
 charts['chartWaterProjection'] = new Chart(document.getElementById('chartWaterProjection'), { type: 'bar', data: { labels: ['US directe 2020 (LBNL)','US directe 2028 basse (LBNL)','US directe 2028 haute (LBNL)','US indirecte 2023 (LBNL)','Mondiale IA 2027 basse (Li)','Mondiale IA 2027 haute (Li)'], datasets: [{ label: 'Eau directe (refroidissement)', data: [0.066,0.15,0.275,null,null,null], backgroundColor: C.s1, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 22, datalabels: { color: C.ink2, font: { size: 11, weight: '600', family: fontFamily }, formatter: function(v) { return v == null ? '' : v + ' Mds m³'; } } },{ label: 'Eau indirecte (production élec.)', data: [null,null,null,0.8,null,null], backgroundColor: C.s4, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 22, datalabels: { color: C.ink2, font: { size: 11, weight: '600', family: fontFamily }, formatter: function(v) { return v == null ? '' : v + ' Mds m³'; } } },{ label: 'Eau totale IA mondiale (directe + indirecte)', data: [null,null,null,null,4.2,6.6], backgroundColor: C.s2, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 22, datalabels: { color: C.ink2, font: { size: 11, weight: '600', family: fontFamily }, formatter: function(v) { return v == null ? '' : v + ' Mds m³'; } } }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: padH }, indexAxis: 'y', plugins: { legend: { position: 'bottom', labels: { color: C.ink2, font: { size: 10 }, usePointStyle: true, pointStyleWidth: 16, padding: 12 } }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return ctx.dataset.label + ' : ' + ctx.parsed.x + ' milliards m³'; } } }, datalabels: { display: true, anchor: 'end', align: 'end', offset: 4 } }, scales: { x: { ...scaleDefaults, stacked: true, beginAtZero: true, ticks: { ...scaleDefaults.ticks, callback: function(v) { return v + ' Mds m³'; } } }, y: { ...scaleDefaults, stacked: true, grid: { display: false }, ticks: { ...scaleDefaults.ticks, font: { ...scaleDefaults.ticks.font, size: 9 } } } } } });
 
+// ===== CHART: WATER CONTEXT (TAB 1) =====
+var waterCtxLabels = ['Irlande','Danemark','Israël','IA 2027 basse (proj.)','IA 2027 haute (proj.)','Belgique'];
+var waterCtxData =   [0.8,      0.9,       2.0,    4.2,                    6.6,                    6.2];
+var waterCtxColors = [C.muted,C.muted,C.muted,C.s2,C.s2,C.muted];
+var waterCtxDetails = [
+  'Irlande (prélèvements totaux) : ',
+  'Danemark (prélèvements totaux) : ',
+  'Israël (prélèvements totaux) : ',
+  'IA 2027 projection basse (direct + indirect) : ',
+  'IA 2027 projection haute (direct + indirect) : ',
+  'Belgique (prélèvements totaux) : '
+];
+charts['chartWaterContext'] = new Chart(document.getElementById('chartWaterContext'), { type: 'bar', data: {
+  labels: waterCtxLabels,
+  datasets: [{ data: waterCtxData, backgroundColor: waterCtxColors, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 20 }]
+}, options: { responsive: true, maintainAspectRatio: false, layout: { padding: padH }, indexAxis: 'y',
+  plugins: { legend: { display: false }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return waterCtxDetails[ctx.dataIndex] + ctx.parsed.x + ' km³/an'; } } },
+    datalabels: { display: true, anchor: 'end', align: 'end', offset: 4, color: function(ctx) { return waterCtxColors[ctx.dataIndex]; }, font: { size: 11, weight: '600', family: fontFamily }, formatter: function(v) { return v + ' km³'; } }
+  },
+  scales: { x: { ...scaleDefaults, beginAtZero: true, ticks: { ...scaleDefaults.ticks, callback: function(v) { return v + ' km³'; } } }, y: { ...scaleDefaults, grid: { display: false }, ticks: { ...scaleDefaults.ticks, font: { ...scaleDefaults.ticks.font, size: 10 } } } }
+} });
+
 // ===== CHART: TRANSPARENCY =====
 charts['chartTransparency'] = new Chart(document.getElementById('chartTransparency'), { type: 'bar', data: { labels: ['Aucune transparence','Mesurable par des tiers','Données publiées'], datasets: [{ data: [84,14,2], backgroundColor: [C.s2,C.s4,C.s3], borderRadius: 4, borderSkipped: 'start', maxBarThickness: 28 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: padH }, indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return ctx.parsed.x + ' % des usages'; } } }, datalabels: { display: true, anchor: 'end', align: 'end', offset: 4, color: C.ink2, font: { size: 13, weight: '700', family: fontFamily }, formatter: function(v) { return v + ' %'; } } }, scales: { x: { ...scaleDefaults, beginAtZero: true, max: 100, ticks: { ...scaleDefaults.ticks, callback: function(v) { return v + ' %'; } } }, y: { ...scaleDefaults, grid: { display: false } } } } });
 
@@ -1017,6 +1189,95 @@ charts['chartGlobalConsumption'] = new Chart(document.getElementById('chartGloba
 
 // ===== CHART: FRANCE =====
 charts['chartFrance'] = new Chart(document.getElementById('chartFrance'), { type: 'bar', data: { labels: ['2020','2030 (proj.)','2035 (proj.)'], datasets: [{ data: [10,17.5,25.5], backgroundColor: C.s1, borderRadius: 4, borderSkipped: 'bottom', maxBarThickness: 48 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: padV }, plugins: { legend: { display: false }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return ctx.parsed.y + ' TWh'; } } }, datalabels: { display: true, anchor: 'end', align: 'end', offset: 2, color: C.ink2, font: { size: 13, weight: '700', family: fontFamily }, formatter: function(v) { return v + ' TWh'; } } }, scales: { y: { ...scaleDefaults, beginAtZero: true, max: 35, ticks: { ...scaleDefaults.ticks, callback: function(v) { return v + ' TWh'; } } }, x: { ...scaleDefaults, grid: { display: false } } } } });
+
+// ===== PIE SECTOR PALETTE =====
+var piePal = [
+  isDark ? '#7a9470' : '#6a8a5e',
+  isDark ? '#94806e' : '#8a7060',
+  isDark ? '#6e8494' : '#5e7a8a',
+  isDark ? '#94706e' : '#8a605e',
+  isDark ? '#70947a' : '#5e8a6a',
+  isDark ? '#636360' : '#a0a09a',
+];
+var pieDC = C.s1;
+
+// ===== CHART: PIE ELECTRICITY (TAB 1) =====
+var pieElecLabels = ['Industrie','Bâtiments','Tertiaire (hors DC)','Datacenters (1,6 %)','Transport','Agriculture','Autres'];
+var pieElecData = [12900, 8300, 6100, 485, 600, 620, 995];
+var pieElecColors = [piePal[0],piePal[1],piePal[2],pieDC,piePal[3],piePal[4],piePal[5]];
+var pieElecTotal = pieElecData.reduce(function(a,b){return a+b},0);
+var pieElecDetails = [
+  'Industrie (incl. extraction minière) : ',
+  'Bâtiments (résidentiel + construction) : ',
+  'Tertiaire hors datacenters : ',
+  'Datacenters : ',
+  'Transport : ',
+  'Agriculture (incl. pêche) : ',
+  'Autres (non spécifié, pertes) : '
+];
+charts['chartPieElec'] = new Chart(document.getElementById('chartPieElec'), { type: 'doughnut', data: {
+  labels: pieElecLabels,
+  datasets: [{ data: pieElecData, backgroundColor: pieElecColors, borderColor: C.surface, borderWidth: 2, offset: [0,0,0,14,0,0,0], hoverOffset: 8 }]
+}, options: { responsive: true, maintainAspectRatio: false, cutout: '42%', layout: { padding: 4 },
+  plugins: { legend: { position: 'bottom', labels: { color: C.ink2, font: { size: 10, family: fontFamily }, usePointStyle: true, pointStyleWidth: 10, padding: 10, boxWidth: 10 } },
+    tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return pieElecDetails[ctx.dataIndex] + fmtNum(ctx.parsed) + ' TWh (' + (ctx.parsed/pieElecTotal*100).toFixed(1) + ' %)'; } } },
+    datalabels: { display: function(ctx) { return ctx.dataset.data[ctx.dataIndex] / pieElecTotal > 0.06; }, color: '#fff', font: { size: 11, weight: '700', family: fontFamily }, formatter: function(v) { return (v/pieElecTotal*100).toFixed(0) + ' %'; } }
+  }
+} });
+
+// ===== CHART: COMPARE ELECTRICITY — COUNTRIES (TAB 1) =====
+var elecLabels = ['Bitcoin','Espagne','Royaume-Uni','France','Datacenters 2025','Allemagne','Corée du Sud','Aluminium (mondial)','Datacenters 2030 (proj.)','Japon'];
+var elecData =   [155,276,321,477,485,520,625,950,945,1030];
+var elecColors = [C.muted,C.muted,C.muted,C.muted,C.s1,C.muted,C.muted,C.muted,C.s2,C.muted];
+charts['chartCompareElec'] = new Chart(document.getElementById('chartCompareElec'), { type: 'bar', data: {
+  labels: elecLabels,
+  datasets: [{ data: elecData, backgroundColor: elecColors, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 20 }]
+}, options: { responsive: true, maintainAspectRatio: false, layout: { padding: padH }, indexAxis: 'y',
+  plugins: { legend: { display: false }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return fmtNum(ctx.parsed.x) + ' TWh/an'; } } },
+    datalabels: { display: true, anchor: 'end', align: 'end', offset: 4, color: function(ctx) { return elecColors[ctx.dataIndex]; }, font: { size: 11, weight: '600', family: fontFamily }, formatter: function(v) { return fmtNum(v); } }
+  },
+  scales: { x: { ...scaleDefaults, beginAtZero: true, ticks: { ...scaleDefaults.ticks, callback: function(v) { return fmtNum(v); } } }, y: { ...scaleDefaults, grid: { display: false }, ticks: { ...scaleDefaults.ticks, font: { ...scaleDefaults.ticks.font, size: 10 } } } }
+} });
+
+// ===== CHART: PIE CO2 (TAB 3) =====
+var pieChaleur = isDark ? '#946e6e' : '#8a5e5e';
+var pieCO2Labels = ['Prod. électricité (hors DC)','Industrie','Transport','Chaleur','Bâtiments','Autres','Agriculture','Datacenters (0,5 %)'];
+var pieCO2Data = [10220, 9350, 8000, 4200, 3250, 1630, 570, 180];
+var pieCO2Colors = [piePal[2],piePal[0],piePal[3],pieChaleur,piePal[1],piePal[5],piePal[4],pieDC];
+var pieCO2Total = pieCO2Data.reduce(function(a,b){return a+b},0);
+var pieCO2Details = [
+  'Production d\'électricité (hors datacenters) : ',
+  'Industrie (incl. extraction minière) : ',
+  'Transport (route, aviation, maritime) : ',
+  'Chaleur (chauffage urbain, cogénération) : ',
+  'Bâtiments (chauffage direct, incl. construction) : ',
+  'Autres (non spécifié) : ',
+  'Agriculture (incl. pêche) : ',
+  'Datacenters : '
+];
+charts['chartPieCO2'] = new Chart(document.getElementById('chartPieCO2'), { type: 'doughnut', data: {
+  labels: pieCO2Labels,
+  datasets: [{ data: pieCO2Data, backgroundColor: pieCO2Colors, borderColor: C.surface, borderWidth: 2, offset: [0,0,0,0,0,0,0,14], hoverOffset: 8 }]
+}, options: { responsive: true, maintainAspectRatio: false, cutout: '42%', layout: { padding: 4 },
+  plugins: { legend: { position: 'bottom', labels: { color: C.ink2, font: { size: 10, family: fontFamily }, usePointStyle: true, pointStyleWidth: 10, padding: 10, boxWidth: 10 } },
+    tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return pieCO2Details[ctx.dataIndex] + fmtNum(ctx.parsed) + ' Mt CO₂ (' + (ctx.parsed/pieCO2Total*100).toFixed(1) + ' %)'; } } },
+    datalabels: { display: function(ctx) { return ctx.dataset.data[ctx.dataIndex] / pieCO2Total > 0.06; }, color: '#fff', font: { size: 11, weight: '700', family: fontFamily }, formatter: function(v) { return (v/pieCO2Total*100).toFixed(0) + ' %'; } }
+  }
+} });
+
+// ===== CHART: COMPARE CO2 — TRAJECTORY (TAB 3) =====
+var co2Labels = ['Datacenters 2024','Datacenters 2035 base (proj.)','Datacenters 2035 haut (proj.)','Aviation','Maritime','Ciment','Acier'];
+var co2Data =   [180,300,500,918,1050,1420,2280];
+var co2Colors = [C.s1,C.s1,C.s2,C.muted,C.muted,C.muted,C.muted];
+charts['chartCompareCO2'] = new Chart(document.getElementById('chartCompareCO2'), { type: 'bar', data: {
+  labels: co2Labels,
+  datasets: [{ data: co2Data, backgroundColor: co2Colors, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 20 }]
+}, options: { responsive: true, maintainAspectRatio: false, layout: { padding: padH }, indexAxis: 'y',
+  plugins: { legend: { display: false }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { return fmtNum(ctx.parsed.x) + ' Mt CO₂/an'; } } },
+    datalabels: { display: true, anchor: 'end', align: 'end', offset: 4, color: function(ctx) { return co2Colors[ctx.dataIndex]; }, font: { size: 11, weight: '600', family: fontFamily }, formatter: function(v) { return fmtNum(v) + ' Mt'; } }
+  },
+  scales: { x: { ...scaleDefaults, beginAtZero: true, ticks: { ...scaleDefaults.ticks, callback: function(v) { return fmtNum(v); } } }, y: { ...scaleDefaults, grid: { display: false }, ticks: { ...scaleDefaults.ticks, font: { ...scaleDefaults.ticks.font, size: 10 } } } }
+} });
 
 // ===== CHART: POSITIVE =====
 charts['chartPositive'] = new Chart(document.getElementById('chartPositive'), { type: 'bar', data: { labels: ['Bâtiments (non mesuré)','Réseau électrique (non mesuré)','Industrie (non mesuré)','Transport (non mesuré)','Total annoncé (non mesuré)'], datasets: [{ data: [300,35,500,800,3600], backgroundColor: C.muted, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 22 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: padH }, indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { ...tooltipStyle, callbacks: { label: function(ctx) { var e = ['~300 TWh (= Australie + NZ) — non mesuré','-30 à 50 % de pannes — non mesuré','> conso totale du Mexique — non mesuré','= 120 millions de voitures — non mesuré','>13 EJ (~3 % conso mondiale) — non mesuré']; return e[ctx.dataIndex]; } } }, datalabels: { display: true, anchor: 'end', align: 'end', offset: 4, color: C.muted, font: { size: 10, weight: '500', family: fontFamily, style: 'italic' }, formatter: function(v, ctx) { var l = ['300 TWh ?','-30 à 50 % ?','> Mexique ?','120M voitures ?','>13 EJ ?']; return l[ctx.dataIndex]; } } }, scales: { x: { ...scaleDefaults, display: false }, y: { ...scaleDefaults, grid: { display: false }, ticks: { ...scaleDefaults.ticks, font: { ...scaleDefaults.ticks.font, size: 11 } } } } } });

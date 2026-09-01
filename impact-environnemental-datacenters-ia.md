@@ -240,6 +240,64 @@ L'industrie tech invoque souvent le plateau 2010-2018 pour rassurer : « on a d�
 
 **Source :** IEA, *Energy and AI* (2025) et *Key Questions on Energy and AI* (2026)
 
+## 1.4b Comparaison avec d'autres secteurs
+
+### Électricité (TWh/an)
+
+| Secteur / Pays | TWh/an | Source |
+|----------------|--------|--------|
+| Bitcoin | **155** | CCAF (2025) |
+| Espagne | **276** | Ember (2025) |
+| Royaume-Uni | **321** | Ember (2025) |
+| France | **477** | Ember (2025) |
+| **Datacenters 2025** | **485** | IEA (2025) |
+| Allemagne | **520** | Ember (2025) |
+| Corée du Sud | **625** | Ember (2025) |
+| Aluminium (mondial) | **~950** | International Aluminium Institute (est. ~70 Mt × 14 MWh/t) |
+| **Datacenters 2030 (proj.)** | **945** | IEA (2025) |
+| Japon | **1 030** | Ember (2025) |
+| Industrie (mondial) | **~12 700** | IEA (2024), ~42 % de l'électricité mondiale |
+| **Total mondial** | **~30 000** | IEA / Ember (2024) |
+
+**Faits marquants :**
+- En 2025, les datacenters consomment déjà **plus que la France** (485 vs 477 TWh) — soit **1,6 %** de l'électricité mondiale.
+- En 2030, ils rivaliseraient avec le **Japon** (5ᵉ consommateur mondial) et l'**aluminium** (une des industries les plus énergivores).
+- Rapporté au total mondial (30 000 TWh), les datacenters passeraient de ~1,6 % à ~3,2 % en 5 ans.
+
+### Émissions CO₂ par secteur (Mt CO₂/an, ~37 400 Mt total fossil)
+
+| Secteur | Mt CO₂/an | Part | Notes | Source |
+|---------|-----------|------|-------|--------|
+| Prod. électricité (hors DC) | **~10 220** | 27,3 % | ~70 % du poste élec+chaleur IEA | IEA (2024) ; Ember (2024) |
+| Industrie | **~9 350** | 25,0 % | Incl. extraction minière | IEA (2024) / UNEP (2022) |
+| Transport | **~8 000** | 21,4 % | Route, aviation (~918 Mt), maritime (~1 050 Mt) | IEA (2024) |
+| Chaleur | **~4 200** | 11,2 % | Chauffage urbain, cogénération | IEA (2024) |
+| Bâtiments | **~3 250** | 8,7 % | Chauffage direct, incl. construction | IEA (2024) |
+| Autres | **~1 630** | 4,4 % | Non spécifié | IEA (2024) |
+| Agriculture | **~570** | 1,5 % | Incl. pêche | IEA (2024) |
+| **Datacenters** | **180** | **0,5 %** | | IEA (2025) |
+| **Total** | **~37 400** | **100 %** | | IEA (2024) |
+
+### Trajectoire des datacenters vs grands émetteurs
+
+| Secteur | Mt CO₂/an | Source |
+|---------|-----------|--------|
+| **Datacenters 2024** | **180** | IEA (2025) |
+| **Datacenters 2035 base** | **~300** | IEA (2025) |
+| **Datacenters 2035 haut** | **~500** | IEA (2025) |
+| Aviation | **918** | ATAG / IEA |
+| Maritime | **1 050** | IMO (4th GHG Study, 2020) |
+| Ciment | **1 420** | Chatham House (2018) |
+| Acier | **2 280** | World Steel Association |
+
+**Faits marquants :**
+- Aujourd'hui les datacenters émettent ~1/5 de l'aviation et **0,5 %** du total mondial.
+- À 500 Mt en 2035, ils atteindraient **la moitié de l'aviation** et s'approcheraient du maritime, soit ~1,3 % du total.
+- L'industrie (incl. extraction) totalise ~9 350 Mt — les datacenters en représentent 1,9 % aujourd'hui, potentiellement 5,3 % en 2035.
+- Ces comparaisons sont indicatives : les émissions des datacenters dépendent fortement du mix électrique local (×17,6 entre la Pologne et la France), alors que l'aviation et le ciment produisent du CO₂ directement par combustion/chimie.
+
+**Sources :** IEA (2024, 2025) ; Ember Global Electricity Review (2024) ; ATAG ; IMO (2020) ; Chatham House (2018) ; World Steel Association ; UNEP Emissions Gap Report (2022)
+
 ## 1.5 Consommation d'eau
 
 - L'entraînement de GPT-3 dans les datacenters de Microsoft aux USA a **évaporé directement 700 000 litres d'eau douce**.
